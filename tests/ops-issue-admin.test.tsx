@@ -31,6 +31,7 @@ const dataset: OpsDataset = {
       interactionId: "MRG-MANUAL",
       source: "manual",
       isMergeRequest: true,
+      requestType: "Merge Request",
       status: "in_progress",
       requestTitle: "Manual merge",
       description: "Merge details",
@@ -60,23 +61,24 @@ const dataset: OpsDataset = {
       closureCode: "",
     }),
     makeOpsRequest({
-      id: "id-da-merge-manual",
-      interactionId: "DA-MRG-MANUAL",
+      id: "id-da-dashboard-manual",
+      interactionId: "DA-DASH-MANUAL",
       team: "data_analytics",
       source: "manual",
-      isMergeRequest: true,
-      requestTitle: "DA manual merge",
+      requestType: "New dashboard",
+      requestTitle: "DA manual dashboard",
       status: "open",
       assignmentTime: "2026-05-17T08:00:00",
       closeDate: null,
       closureCode: "",
     }),
     makeOpsRequest({
-      id: "id-da-issue-manual",
-      interactionId: "DA-ISS-MANUAL",
+      id: "id-da-other-manual",
+      interactionId: "DA-OTHER-MANUAL",
       team: "data_analytics",
       source: "manual",
-      requestTitle: "DA manual issue",
+      requestType: "",
+      requestTitle: "DA manual other",
       status: "open",
       assignmentTime: "2026-05-16T08:00:00",
       closeDate: null,
@@ -202,6 +204,7 @@ describe("Add merge request", () => {
       requestorName: "Rana",
       assignedTo: "Omar",
       closureCode: "Successful",
+      requestType: "Merge Request",
     });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
@@ -360,44 +363,45 @@ describe("Add merge request", () => {
 });
 
 describe("Add form follows the current kind and team", () => {
-  async function openAdd(user: ReturnType<typeof userEvent.setup>, tab: "merge" | "issues", dataTeam: boolean) {
-    renderView();
-    if (tab === "issues") await openIssuesTab(user);
-    if (dataTeam) await openDataAnalytics(user);
-    await user.click(screen.getByRole("button", { name: tab === "issues" ? "Add issue" : "Add merge request" }));
-    return screen.findByRole("dialog", { name: tab === "issues" ? "Add issue" : "Add merge request" });
-  }
-
   it.each([
-    ["merge", false, "merge", "operations", "Operations"],
-    ["issues", false, "issue", "operations", "Operations"],
-    ["merge", true, "merge", "data_analytics", "Data Analytics"],
-    ["issues", true, "issue", "data_analytics", "Data Analytics"],
-  ] as const)("on %s (analytics: %s) saves a %s item for %s", async (tab, dataTeam, kind, team, label) => {
-    const user = userEvent.setup();
-    const dialog = await openAdd(user, tab, dataTeam);
-    expect(dialog).toHaveTextContent(label);
-    expect(within(dialog).queryByLabelText("Area")).not.toBeInTheDocument();
-    expect(within(dialog).queryByLabelText("Owner")).not.toBeInTheDocument();
+    ["Add merge request", "Add merge request", "merge", "operations", "Merge Request", false, null],
+    ["Add issue", "Add issue", "issue", "operations", "", false, "Issues"],
+    ["Add new dashboard", "Add new dashboard", "issue", "data_analytics", "New dashboard", true, null],
+    ["Add other", "Add other request", "issue", "data_analytics", "", true, "Other"],
+  ] as const)(
+    "%s saves for the visible tab",
+    async (addLabel, dialogName, kind, team, requestType, dataTeam, category) => {
+      const user = userEvent.setup();
+      renderView();
+      if (dataTeam) await openDataAnalytics(user);
+      if (category === "Issues") await openIssuesTab(user);
+      if (category === "Other") await user.click(screen.getByRole("button", { name: "Other" }));
 
-    setValue("Title", "Broken load");
-    setValue("Assignment date and time", "2026-05-21T09:30");
-    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+      await user.click(screen.getByRole("button", { name: addLabel }));
+      const dialog = await screen.findByRole("dialog", { name: dialogName });
+      expect(dialog).toHaveTextContent(team === "operations" ? "Operations" : "Data Analytics");
 
-    await vi.waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
-    const payload = saveOpsManualItem.mock.calls[0][1];
-    expect(payload).toMatchObject({ team, kind, requestTitle: "Broken load" });
-    expect(payload).not.toHaveProperty("areaId");
-    expect(payload).not.toHaveProperty("ownerName");
-  });
+      setValue("Title", "Broken load");
+      setValue("Assignment date and time", "2026-05-21T09:30");
+      await user.click(within(dialog).getByRole("button", { name: "Save" }));
 
-  it("labels the Add button for the current kind on every team", async () => {
+      await vi.waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+      expect(saveOpsManualItem.mock.calls[0][1]).toMatchObject({
+        team,
+        kind,
+        requestTitle: "Broken load",
+        requestType,
+      });
+    },
+  );
+
+  it("labels the Add button for the current category on Data Analytics", async () => {
     const user = userEvent.setup();
     renderView();
     await openDataAnalytics(user);
-    expect(screen.getByRole("button", { name: "Add merge request" })).toBeInTheDocument();
-    await openIssuesTab(user);
-    expect(screen.getByRole("button", { name: "Add issue" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add new dashboard" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "New report" }));
+    expect(screen.getByRole("button", { name: "Add new report" })).toBeInTheDocument();
   });
 });
 
@@ -439,21 +443,21 @@ describe("Edit and delete manual items", () => {
   it("keeps a Data Analytics item's team when editing it", async () => {
     const user = userEvent.setup();
     renderView();
-    await openIssuesTab(user);
     await openDataAnalytics(user);
-    const details = await openDetails(user, "DA-ISS-MANUAL");
+    const details = await openDetails(user, "DA-DASH-MANUAL");
     await user.click(within(details).getByRole("button", { name: "Edit" }));
 
-    const dialog = await screen.findByRole("dialog", { name: "Edit issue" });
+    const dialog = await screen.findByRole("dialog", { name: "Edit new dashboard" });
     expect(within(dialog).queryByLabelText("Area")).not.toBeInTheDocument();
     expect(within(dialog).queryByLabelText("Owner")).not.toBeInTheDocument();
     setValue("Title", "Renamed");
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
     await vi.waitFor(() => expect(saveOpsManualItem).toHaveBeenCalledTimes(1));
     expect(saveOpsManualItem.mock.calls[0][1]).toMatchObject({
-      id: "id-da-issue-manual",
+      id: "id-da-dashboard-manual",
       team: "data_analytics",
       kind: "issue",
+      requestType: "New dashboard",
     });
   });
 

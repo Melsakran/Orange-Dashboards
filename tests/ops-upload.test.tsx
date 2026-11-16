@@ -245,7 +245,7 @@ describe("Ops Requests upload", () => {
       );
     });
 
-    it("uploads for the selected team: preview names it and the save sends it", async () => {
+    it("uploads for the selected team: preview names it, shows category counts, and the save sends it", async () => {
       const user = userEvent.setup();
       render(<OpsRequestsView dataset={emptyDataset} isAdmin />);
       await selectTeam("Data Analytics");
@@ -254,6 +254,9 @@ describe("Ops Requests upload", () => {
       await user.upload(chooseFile(), new File([sampleCsv], "export.csv", { type: "text/csv" }));
       const dialog = await screen.findByRole("dialog", { name: "export.csv" });
       expect(dialog).toHaveTextContent("Upload for Data Analytics");
+      expect(dialog).toHaveTextContent(
+        "19 requests found — 0 open, 0 in progress, 0 pending, 19 closed · 0 new dashboard · 0 new report · 0 adhoc report · 19 other",
+      );
       expect(dialog).toHaveTextContent(
         "Replacing will update all imported Data Analytics requests. Manually added items are kept.",
       );
@@ -265,6 +268,9 @@ describe("Ops Requests upload", () => {
         "data_analytics",
         "export.csv",
         expect.any(Array),
+      );
+      expect(replaceOpsRequests.mock.calls[0][3].every((row: { isMergeRequest: boolean }) => !row.isMergeRequest)).toBe(
+        true,
       );
     });
 

@@ -406,7 +406,9 @@ describe("DashboardShell", () => {
       expect(team("Operations")).toHaveAttribute("aria-pressed", "true");
       await user.click(screen.getByRole("button", { name: "Issues" }));
       await user.click(team("Data Analytics"));
-      expect(window.location.search).toBe("?view=requests&tab=issues&team=analytics");
+      // Switching team resets layer-3 to that team's default tab.
+      expect(window.location.search).toBe("?view=requests&team=analytics");
+      expect(screen.getByRole("button", { name: "New dashboard" })).toHaveAttribute("aria-pressed", "true");
 
       await user.click(viewButton("Projects"));
       expect(window.location.search).toBe("");
@@ -428,6 +430,7 @@ describe("DashboardShell", () => {
       );
       expect(within(screen.getByRole("group", { name: "Team" })).getByRole("button", { name: "Data Analytics" }))
         .toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByRole("button", { name: "New dashboard" })).toHaveAttribute("aria-pressed", "true");
       expect(screen.getByText("No data uploaded yet for Data Analytics")).toBeInTheDocument();
     });
 

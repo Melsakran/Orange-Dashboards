@@ -71,6 +71,7 @@ export function useRequestAdmin({
       <ManualItemForm
         kind={request.isMergeRequest ? "merge" : "issue"}
         team={request.team}
+        requestType={request.requestType}
         item={request}
         onClose={backToDetails}
         onSaved={saved}

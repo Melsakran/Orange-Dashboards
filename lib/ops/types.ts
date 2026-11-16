@@ -55,7 +55,10 @@ export interface OpsRequest {
   closureComments: string;
   assignedTo: string;
   assignedToKey: string;
-  /** Request Type chosen in the service-desk form ("Svc Options"); empty for older exports. */
+  /**
+   * From Svc Options: Operations `RequestType`, or Data Analytics `Category`.
+   * Empty when missing/unknown (DA blank → Other tab).
+   */
   requestType: string;
   isMergeRequest: boolean;
 }

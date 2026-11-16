@@ -48,7 +48,21 @@ describe("saveOpsManualItem", () => {
         requestor_name: "Sara",
         assigned_to: "helghandour",
         closure_code: "",
+        request_type: "",
       },
+    });
+  });
+
+  it("sends an explicit request_type for Data Analytics categories", async () => {
+    const { rpc, client } = clientWith({ data: "item-da" });
+    await saveOpsManualItem(client, {
+      ...item,
+      team: "data_analytics",
+      requestType: "New dashboard",
+    });
+    expect(rpc.mock.calls[0][1].p_item).toMatchObject({
+      team: "data_analytics",
+      request_type: "New dashboard",
     });
   });
 

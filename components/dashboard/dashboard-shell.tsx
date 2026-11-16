@@ -65,6 +65,7 @@ import { ProjectTierToggle } from "./project-tier-toggle";
 import { SegmentedToggle } from "@/components/ui/segmented-toggle";
 import { OpsRequestsView, type OpsRequestsTab } from "@/components/ops/ops-requests-view";
 import { PeDailyView } from "@/components/pe-daily/pe-daily-view";
+import { defaultTabForTeam } from "@/lib/ops/request-tabs";
 import type { OpsDataset, OpsTeam } from "@/lib/ops/types";
 import type { PeDailyPageData } from "@/lib/pe-daily/types";
 import { WorkspaceTag } from "./workspace-tag";
@@ -322,7 +323,7 @@ export function DashboardShell({
   requests,
   dailyReport,
   initialView = "projects",
-  initialTab = "merge",
+  initialTab,
   initialTeam = "operations",
 }: DashboardShellProps) {
   const realtime = useWorkspaceRealtime(initialDashboard, { enabled: source === "database" });
@@ -336,7 +337,9 @@ export function DashboardShell({
   const [selectedTier, setSelectedTier] = useState<ProjectTier>("critical");
   const [view, setView] = useState<DashboardView>(initialView);
   // Tab and team the Requests view opens on; reset when leaving it so they match the cleared URL.
-  const [requestsTab, setRequestsTab] = useState<OpsRequestsTab>(initialTab);
+  const [requestsTab, setRequestsTab] = useState<OpsRequestsTab>(
+    initialTab ?? defaultTabForTeam(initialTeam),
+  );
   const [requestsTeam, setRequestsTeam] = useState<OpsTeam>(initialTeam);
   const [liveVariant, setLiveVariant] = useState<LiveVariantFilter>("live");
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
@@ -824,7 +827,7 @@ export function DashboardShell({
       url.searchParams.delete("date");
       url.searchParams.delete("tab");
       url.searchParams.delete("team");
-      setRequestsTab("merge");
+      setRequestsTab(defaultTabForTeam("operations"));
       setRequestsTeam("operations");
     } else {
       url.searchParams.set("view", next);

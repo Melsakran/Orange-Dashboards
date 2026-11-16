@@ -139,6 +139,7 @@ describe("ops requests database", () => {
     await db.exec(read("supabase/migrations/0040_ops_merge_requests.sql"));
     await db.exec(read("supabase/migrations/0041_ops_issues.sql"));
     await db.exec(read("supabase/migrations/0042_ops_teams.sql"));
+    await db.exec(read("supabase/migrations/0043_ops_manual_request_type.sql"));
     await db.exec(`
       insert into auth.users (id) values ('${ADMIN_ID}'), ('${USER_ID}');
       insert into public.admin_users (auth_user_id, email, display_name)
@@ -478,6 +479,25 @@ describe("ops requests database", () => {
     await rpc(db, "save_ops_manual_item", manualItem({ id, kind: "issue" }));
     expect(await db.query("select request_type, is_merge_request from public.ops_requests where id = $1", [id])).toMatchObject({
       rows: [{ request_type: "", is_merge_request: false }],
+    });
+  });
+
+  it("stores an explicit request_type for Data Analytics manual items", async () => {
+    await setIdentity(db, "authenticated", ADMIN_ID);
+    const id = await rpc<string>(
+      db,
+      "save_ops_manual_item",
+      manualItem({ team: "data_analytics", request_type: "New dashboard" }),
+    );
+    expect(
+      await db.query("select request_type, is_merge_request, team from public.ops_requests where id = $1", [id]),
+    ).toMatchObject({
+      rows: [{ request_type: "New dashboard", is_merge_request: false, team: "data_analytics" }],
+    });
+
+    await rpc(db, "save_ops_manual_item", manualItem({ id, request_type: "Adhoc report", request_title: "Kept" }));
+    expect(await db.query("select request_type from public.ops_requests where id = $1", [id])).toMatchObject({
+      rows: [{ request_type: "Adhoc report" }],
     });
   });
 

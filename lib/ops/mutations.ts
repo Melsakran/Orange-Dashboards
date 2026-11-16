@@ -78,6 +78,8 @@ export interface OpsManualItemInput {
   requestorName: string;
   assignedTo: string;
   closureCode: string;
+  /** Stored request type / DA Category; merge kind forces "Merge Request" in the database. */
+  requestType?: string;
 }
 
 type OpsClient = SupabaseClient<Database>;
@@ -105,6 +107,7 @@ export async function saveOpsManualItem(supabase: OpsClient, input: OpsManualIte
       requestor_name: input.requestorName,
       assigned_to: input.assignedTo,
       closure_code: input.closureCode,
+      request_type: input.requestType ?? "",
     },
   });
   if (error) throw saveFailure(error.message);

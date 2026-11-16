@@ -1,17 +1,23 @@
 // @vitest-environment node
 
-import { isMergeRequestType, readRequestType } from "@/lib/ops/svc-options";
+import { isMergeRequestType, readCategory, readRequestType, readSelectText } from "@/lib/ops/svc-options";
+import {
+  daCategoryTabForRequestType,
+  requestTypeForDaTab,
+} from "@/lib/ops/categories";
+import { defaultTabForTeam, opsTabFromParam, opsTabToParam } from "@/lib/ops/request-tabs";
 
 const select = (attributes: string, text: string) =>
   `<select ${attributes}>${text}<option id="0" label="Merge Request">Merge Request</option></select>`;
 
-describe("readRequestType", () => {
+describe("readSelectText / readRequestType", () => {
   it("reads the selected Request Type even when attributes contain '>'", () => {
     const svc = `<form editByUser="RequestType,MergeType">${select(
       'help="&lt;p>Request Type&lt;/p> " id="RequestType" label="&lt;p>Request Type&lt;/p> " mandatory="true"',
       "Merge Request",
     )}${select('help="&lt;p>Merge Type&lt;/p>" id="MergeType"', "CVM")}</form>`;
     expect(readRequestType(svc)).toBe("Merge Request");
+    expect(readSelectText(svc, "MergeType")).toBe("CVM");
   });
 
   it("ignores other selects and decodes entities", () => {
@@ -27,6 +33,17 @@ describe("readRequestType", () => {
   );
 });
 
+describe("readCategory", () => {
+  it("reads the Data Analytics Category select", () => {
+    const svc = `<form editByUser="Category,Dashboardname">${select(
+      'id="Category" type="string" label="Category"',
+      "New dashboard",
+    )}${select('id="Neededupdate1"', "")}</form>`;
+    expect(readCategory(svc)).toBe("New dashboard");
+    expect(readRequestType(svc)).toBe("");
+  });
+});
+
 describe("isMergeRequestType", () => {
   it("matches Merge Request without regard to case or spacing", () => {
     expect(isMergeRequestType("Merge Request")).toBe(true);
@@ -34,5 +51,31 @@ describe("isMergeRequestType", () => {
     expect(isMergeRequestType("Merge Requests")).toBe(false);
     expect(isMergeRequestType("Report Recovery")).toBe(false);
     expect(isMergeRequestType("")).toBe(false);
+  });
+});
+
+describe("DA category tabs", () => {
+  it("maps known labels and blanks/unknown to Other", () => {
+    expect(daCategoryTabForRequestType("New dashboard")).toBe("new-dashboard");
+    expect(daCategoryTabForRequestType(" new  report ")).toBe("new-report");
+    expect(daCategoryTabForRequestType("Adhoc report")).toBe("adhoc-report");
+    expect(daCategoryTabForRequestType("")).toBe("other");
+    expect(daCategoryTabForRequestType("Mystery")).toBe("other");
+    expect(requestTypeForDaTab("new-dashboard")).toBe("New dashboard");
+    expect(requestTypeForDaTab("other")).toBe("");
+  });
+
+  it("parses and writes tab URL params per team", () => {
+    expect(opsTabFromParam(undefined, "operations")).toBe("merge");
+    expect(opsTabFromParam("issues", "operations")).toBe("issues");
+    expect(opsTabFromParam("new-report", "operations")).toBe("merge");
+    expect(opsTabFromParam(undefined, "data_analytics")).toBe("new-dashboard");
+    expect(opsTabFromParam("adhoc-report", "data_analytics")).toBe("adhoc-report");
+    expect(opsTabFromParam("issues", "data_analytics")).toBe("new-dashboard");
+    expect(opsTabToParam("merge", "operations")).toBeNull();
+    expect(opsTabToParam("issues", "operations")).toBe("issues");
+    expect(opsTabToParam("new-dashboard", "data_analytics")).toBeNull();
+    expect(opsTabToParam("other", "data_analytics")).toBe("other");
+    expect(defaultTabForTeam("data_analytics")).toBe("new-dashboard");
   });
 });

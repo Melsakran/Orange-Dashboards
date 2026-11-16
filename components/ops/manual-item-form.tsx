@@ -31,6 +31,7 @@ function toStoredValue(value: string) {
 export function ManualItemForm({
   kind,
   team,
+  requestType,
   item,
   onClose,
   onSaved,
@@ -38,6 +39,8 @@ export function ManualItemForm({
   kind: ManualItemKind;
   /** The team a new item belongs to; editing keeps the item's own team. */
   team: OpsTeam;
+  /** Category / request type for new items; edits keep the stored value unless overridden. */
+  requestType?: string;
   /** The manual item being edited; omit to add a new one. */
   item?: OpsRequest;
   onClose: () => void;
@@ -64,7 +67,19 @@ export function ManualItemForm({
   }, [onClose]);
 
   const itemTeam = item?.team ?? team;
-  const heading = `${item ? "Edit" : "Add"} ${isIssue ? "issue" : "merge request"}`;
+  const resolvedRequestType =
+    item?.requestType ??
+    requestType ??
+    (kind === "merge" ? "Merge Request" : "");
+  const headingNoun =
+    itemTeam === "data_analytics"
+      ? resolvedRequestType
+        ? resolvedRequestType.toLowerCase()
+        : "other request"
+      : isIssue
+        ? "issue"
+        : "merge request";
+  const heading = `${item ? "Edit" : "Add"} ${headingNoun}`;
 
   function validate(): FieldErrors {
     const found: FieldErrors = {};
@@ -102,6 +117,7 @@ export function ManualItemForm({
         requestorName: requestor.trim(),
         assignedTo: assignee.trim(),
         closureCode: closureCode.trim(),
+        requestType: resolvedRequestType,
       });
       onSaved();
     } catch (caught) {

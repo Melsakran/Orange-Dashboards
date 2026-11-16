@@ -4,14 +4,36 @@ import { FilePickerButton } from "@/components/ui/file-picker-button";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import { useFileUpload } from "@/components/ui/use-file-upload";
 import { countByStatus } from "@/lib/ops/analytics";
+import { DA_CATEGORY_OPTIONS, daCategoryTabForRequestType } from "@/lib/ops/categories";
 import { replaceOpsRequests } from "@/lib/ops/mutations";
 import { normalizeRequests, type NormalizeResult } from "@/lib/ops/normalize";
 import { OPS_STATUSES, OPS_STATUS_LABELS, OPS_TEAM_LABELS, type OpsTeam } from "@/lib/ops/types";
 import { parseSheetFile } from "@/lib/sheets/parse-sheet";
 import { createClient } from "@/lib/supabase/client";
 
+function typeBreakdown(result: Extract<NormalizeResult, { ok: true }>, team: OpsTeam) {
+  if (team === "data_analytics") {
+    const counts = Object.fromEntries(DA_CATEGORY_OPTIONS.map((option) => [option.value, 0])) as Record<
+      string,
+      number
+    >;
+    for (const request of result.requests) {
+      counts[daCategoryTabForRequestType(request.requestType)] += 1;
+    }
+    return DA_CATEGORY_OPTIONS.map((option) => `${counts[option.value]} ${option.label.toLowerCase()}`).join(
+      " · ",
+    );
+  }
+  const mergeCount = result.requests.filter((request) => request.isMergeRequest).length;
+  const issueCount = result.requests.length - mergeCount;
+  return `${mergeCount} merge ${mergeCount === 1 ? "request" : "requests"} · ${issueCount} ${
+    issueCount === 1 ? "issue" : "issues"
+  }`;
+}
+
 function UploadReview({
   result,
+  team,
   teamLabel,
   manualInteractionIds,
   saving,
@@ -20,6 +42,7 @@ function UploadReview({
   onConfirm,
 }: {
   result: NormalizeResult;
+  team: OpsTeam;
   teamLabel: string;
   manualInteractionIds: ReadonlySet<string>;
   saving: boolean;
@@ -60,17 +83,13 @@ function UploadReview({
   const breakdown = OPS_STATUSES
     .map((status) => `${counts[status]} ${OPS_STATUS_LABELS[status].toLowerCase()}`)
     .join(", ");
-  const mergeCount = result.requests.filter((request) => request.isMergeRequest).length;
-  const issueCount = result.requests.length - mergeCount;
   // The database replaces a manual item whose Interaction ID appears in the file.
   const fileIds = new Set(result.requests.map((request) => request.interactionId));
   const collisions = [...manualInteractionIds].filter((id) => fileIds.has(id)).length;
   return (
     <>
       <p className="ops-upload-summary">
-        {result.requests.length} requests found — {breakdown} · {mergeCount} merge{" "}
-        {mergeCount === 1 ? "request" : "requests"} · {issueCount}{" "}
-        {issueCount === 1 ? "issue" : "issues"}
+        {result.requests.length} requests found — {breakdown} · {typeBreakdown(result, team)}
       </p>
       {collisions > 0 ? (
         <p>
@@ -116,7 +135,7 @@ export function OpsUpload({
   manualInteractionIds: ReadonlySet<string>;
 }) {
   const { state, close, chooseFile, confirm } = useFileUpload<NormalizeResult>({
-    read: async (file) => normalizeRequests(await parseSheetFile(file)),
+    read: async (file) => normalizeRequests(await parseSheetFile(file), team),
     canSave: (result) => result.ok,
     save: async (fileName, result) => {
       if (result.ok) await replaceOpsRequests(createClient(), team, fileName, result.requests);
@@ -146,6 +165,7 @@ export function OpsUpload({
           {state.phase === "review" ? (
             <UploadReview
               result={state.result}
+              team={team}
               teamLabel={teamLabel}
               manualInteractionIds={manualInteractionIds}
               saving={state.saving}

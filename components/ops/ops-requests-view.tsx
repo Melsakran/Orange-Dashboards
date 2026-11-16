@@ -4,6 +4,19 @@ import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { formatUploadedAt } from "@/lib/ops/analytics";
 import {
+  DA_CATEGORY_OPTIONS,
+  daCategoryTabForRequestType,
+  requestTypeForDaTab,
+  type DaCategoryTab,
+} from "@/lib/ops/categories";
+import {
+  defaultTabForTeam,
+  isOperationsTab,
+  opsTabToParam,
+  type OpsOperationsTab,
+  type OpsRequestsTab,
+} from "@/lib/ops/request-tabs";
+import {
   OPS_TEAMS,
   OPS_TEAM_LABELS,
   opsTeamToParam,
@@ -16,22 +29,48 @@ import { OpsUpload } from "./ops-upload";
 import type { OpsAdminContext } from "./request-admin-actions";
 import { RequestsPanel } from "./requests-panel";
 
-export type OpsRequestsTab = "merge" | "issues";
+export type { OpsRequestsTab } from "@/lib/ops/request-tabs";
 
-const TAB_OPTIONS: ReadonlyArray<{ value: OpsRequestsTab; label: string }> = [
+const OPS_TAB_OPTIONS: ReadonlyArray<{ value: OpsOperationsTab; label: string }> = [
   { value: "merge", label: "Merge Requests" },
   { value: "issues", label: "Issues" },
 ];
+
+const DA_TAB_OPTIONS: ReadonlyArray<{ value: DaCategoryTab; label: string }> = DA_CATEGORY_OPTIONS.map(
+  (option) => ({ value: option.value, label: option.label }),
+);
 
 const TEAM_OPTIONS: ReadonlyArray<{ value: OpsTeam; label: string }> = OPS_TEAMS.map((value) => ({
   value,
   label: OPS_TEAM_LABELS[value],
 }));
 
-const TAB_COPY: Record<OpsRequestsTab, { kind: ManualItemKind; noun: string; addLabel: string }> = {
-  merge: { kind: "merge", noun: "merge requests", addLabel: "Add merge request" },
-  issues: { kind: "issue", noun: "issues", addLabel: "Add issue" },
-};
+function tabCopy(tab: OpsRequestsTab, team: OpsTeam) {
+  if (team === "data_analytics") {
+    const option = DA_CATEGORY_OPTIONS.find((entry) => entry.value === tab) ?? DA_CATEGORY_OPTIONS[0];
+    const noun = option.label.toLowerCase();
+    return {
+      kind: "issue" as ManualItemKind,
+      noun: `${noun} requests`,
+      addLabel: `Add ${noun}`,
+      requestType: requestTypeForDaTab(option.value),
+    };
+  }
+  if (tab === "merge") {
+    return {
+      kind: "merge" as ManualItemKind,
+      noun: "merge requests",
+      addLabel: "Add merge request",
+      requestType: "Merge Request",
+    };
+  }
+  return {
+    kind: "issue" as ManualItemKind,
+    noun: "issues",
+    addLabel: "Add issue",
+    requestType: "",
+  };
+}
 
 function uploadSummary(dataset: OpsDataset, team: OpsTeam) {
   const upload = dataset.uploads[team];
@@ -45,7 +84,7 @@ export function OpsRequestsView({
   isAdmin,
   loadError = null,
   toolbar,
-  initialTab = "merge",
+  initialTab,
   initialTeam = "operations",
 }: {
   dataset: OpsDataset;
@@ -56,8 +95,8 @@ export function OpsRequestsView({
   initialTeam?: OpsTeam;
 }) {
   const { requests } = dataset;
-  const [tab, setTab] = useState<OpsRequestsTab>(initialTab);
   const [team, setTeam] = useState<OpsTeam>(initialTeam);
+  const [tab, setTab] = useState<OpsRequestsTab>(initialTab ?? defaultTabForTeam(initialTeam));
   const router = useRouter();
   const refresh = useCallback(() => router.refresh(), [router]);
   const [adding, setAdding] = useState(false);
@@ -66,10 +105,16 @@ export function OpsRequestsView({
     [isAdmin, refresh],
   );
   const teamRequests = useMemo(() => requests.filter((request) => request.team === team), [requests, team]);
-  const visibleRequests = useMemo(
-    () => teamRequests.filter((request) => request.isMergeRequest === (tab === "merge")),
-    [teamRequests, tab],
-  );
+  const visibleRequests = useMemo(() => {
+    if (team === "data_analytics") {
+      const category = isOperationsTab(tab) ? "new-dashboard" : tab;
+      return teamRequests.filter(
+        (request) => daCategoryTabForRequestType(request.requestType) === category,
+      );
+    }
+    const opsTab = isOperationsTab(tab) ? tab : "merge";
+    return teamRequests.filter((request) => request.isMergeRequest === (opsTab === "merge"));
+  }, [teamRequests, tab, team]);
   const manualInteractionIds = useMemo(
     () =>
       new Set(
@@ -82,7 +127,7 @@ export function OpsRequestsView({
     setAdding(false);
     refresh();
   }, [refresh]);
-  const copy = TAB_COPY[tab];
+  const copy = tabCopy(tab, team);
   const teamLabel = OPS_TEAM_LABELS[team];
 
   function syncUrl(update: (params: URLSearchParams) => void) {
@@ -91,20 +136,27 @@ export function OpsRequestsView({
     window.history.replaceState(window.history.state, "", url);
   }
 
+  function writeTabParam(params: URLSearchParams, nextTab: OpsRequestsTab, nextTeam: OpsTeam) {
+    const value = opsTabToParam(nextTab, nextTeam);
+    if (value) params.set("tab", value);
+    else params.delete("tab");
+  }
+
   function changeTab(next: OpsRequestsTab) {
     setTab(next);
-    syncUrl((params) => {
-      if (next === "merge") params.delete("tab");
-      else params.set("tab", next);
-    });
+    syncUrl((params) => writeTabParam(params, next, team));
   }
 
   function changeTeam(next: OpsTeam) {
+    const nextTab = defaultTabForTeam(next);
     setTeam(next);
+    setTab(nextTab);
+    setAdding(false);
     syncUrl((params) => {
       const value = opsTeamToParam(next);
       if (value) params.set("team", value);
       else params.delete("team");
+      writeTabParam(params, nextTab, next);
     });
   }
 
@@ -124,8 +176,22 @@ export function OpsRequestsView({
 
       <div className="kpi-row-header ops-tab-row">
         <div className="ops-tab-toggles">
-          <SegmentedToggle label="Request category" options={TAB_OPTIONS} value={tab} onChange={changeTab} />
           <SegmentedToggle label="Team" options={TEAM_OPTIONS} value={team} onChange={changeTeam} />
+          {team === "data_analytics" ? (
+            <SegmentedToggle
+              label="Category"
+              options={DA_TAB_OPTIONS}
+              value={isOperationsTab(tab) ? "new-dashboard" : tab}
+              onChange={changeTab}
+            />
+          ) : (
+            <SegmentedToggle
+              label="Request category"
+              options={OPS_TAB_OPTIONS}
+              value={isOperationsTab(tab) ? tab : "merge"}
+              onChange={changeTab}
+            />
+          )}
         </div>
         <div className="ops-tab-actions">
           {isAdmin && !loadError ? (
@@ -150,7 +216,15 @@ export function OpsRequestsView({
           admin={admin}
         />
       )}
-      {adding ? <ManualItemForm kind={copy.kind} team={team} onClose={closeAdd} onSaved={added} /> : null}
+      {adding ? (
+        <ManualItemForm
+          kind={copy.kind}
+          team={team}
+          requestType={copy.requestType}
+          onClose={closeAdd}
+          onSaved={added}
+        />
+      ) : null}
     </div>
   );
 }

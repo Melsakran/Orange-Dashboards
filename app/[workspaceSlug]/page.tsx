@@ -10,6 +10,7 @@ import {
 } from "@/lib/data/initial-dashboard";
 import { hasDailyReportView, hasRequestsView } from "@/lib/dashboard/workspace-style";
 import { loadOpsDataset } from "@/lib/ops/load";
+import { opsTabFromParam } from "@/lib/ops/request-tabs";
 import { emptyOpsDataset, opsTeamFromParam, type OpsDataset } from "@/lib/ops/types";
 import { emptyPageData, loadPeDailyPage } from "@/lib/pe-daily/load";
 import type { PeDailyPageData } from "@/lib/pe-daily/types";
@@ -95,8 +96,8 @@ export default async function WorkspacePage({ params, searchParams }: WorkspaceP
     requests && view === "requests" ? "requests"
       : dailyReport && view === "daily-report" ? "daily-report"
         : "projects";
-  const initialTab = tab === "issues" ? "issues" : "merge";
   const initialTeam = opsTeamFromParam(team);
+  const initialTab = opsTabFromParam(tab, initialTeam);
 
   return (
     <DashboardShell

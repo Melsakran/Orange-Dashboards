@@ -35,16 +35,17 @@ function tagEnd(text: string, start: number): number {
 }
 
 /**
- * The service-desk "Svc Options" column holds a form as XML. The chosen Request Type is the
- * text right after the opening `<select id="RequestType" ...>` tag, before its `<option>` list.
+ * The service-desk "Svc Options" column holds a form as XML. Selected values sit as text
+ * right after the opening `<select id="…" …>` tag, before its `<option>` list.
  */
-export function readRequestType(svcOptions: string): string {
+export function readSelectText(svcOptions: string, selectId: string): string {
+  const idPattern = new RegExp(`\\bid\\s*=\\s*["']${selectId}["']`);
   let start = svcOptions.indexOf("<select");
   while (start !== -1) {
     const end = tagEnd(svcOptions, start);
     if (end === -1) return "";
     const tag = svcOptions.slice(start, end);
-    if (/\bid\s*=\s*["']RequestType["']/.test(tag)) {
+    if (idPattern.test(tag)) {
       const next = svcOptions.indexOf("<", end);
       const text = svcOptions.slice(end, next === -1 ? undefined : next);
       return decodeEntities(text).replace(/\s+/g, " ").trim();
@@ -52,6 +53,16 @@ export function readRequestType(svcOptions: string): string {
     start = svcOptions.indexOf("<select", end);
   }
   return "";
+}
+
+/** Operations form: Request Type. */
+export function readRequestType(svcOptions: string): string {
+  return readSelectText(svcOptions, "RequestType");
+}
+
+/** Data Analytics form: Category. */
+export function readCategory(svcOptions: string): string {
+  return readSelectText(svcOptions, "Category");
 }
 
 export function isMergeRequestType(requestType: string): boolean {

@@ -15,6 +15,7 @@ const dataset: OpsDataset = {
       interactionId: "MR-M1",
       source: "manual",
       isMergeRequest: true,
+      requestType: "Merge Request",
       status: "open",
       requestTitle: "Hand-added merge",
       assignmentTime: "2026-05-21T08:00:00",
@@ -39,29 +40,40 @@ const teamDataset: OpsDataset = {
   requests: [
     ...dataset.requests,
     makeOpsRequest({
-      interactionId: "DA-MR1",
+      interactionId: "DA-D1",
       team: "data_analytics",
-      isMergeRequest: true,
-      requestTitle: "DA merge",
+      requestType: "New dashboard",
+      requestTitle: "DA dashboard",
       assignmentTime: "2026-05-14T08:00:00",
       closeDate: null,
       status: "open",
       closureCode: "",
     }),
     makeOpsRequest({
-      interactionId: "DA-I1",
+      interactionId: "DA-R1",
       team: "data_analytics",
-      requestTitle: "DA issue one",
+      requestType: "New report",
+      requestTitle: "DA report one",
       status: "open",
       closeDate: null,
       closureCode: "",
     }),
     makeOpsRequest({
-      interactionId: "DA-I2",
+      interactionId: "DA-A1",
       team: "data_analytics",
+      requestType: "Adhoc report",
       source: "manual",
-      requestTitle: "DA issue two",
+      requestTitle: "DA adhoc",
       status: "pending",
+      closeDate: null,
+      closureCode: "",
+    }),
+    makeOpsRequest({
+      interactionId: "DA-O1",
+      team: "data_analytics",
+      requestType: "Something else",
+      requestTitle: "DA other",
+      status: "open",
       closeDate: null,
       closureCode: "",
     }),
@@ -73,7 +85,7 @@ const teamDataset: OpsDataset = {
       uploadedAt: "2026-10-23T09:00:00Z",
       uploadedByEmail: "analyst@example.com",
       fileName: "da.csv",
-      rowCount: 2,
+      rowCount: 4,
     },
   },
 };
@@ -93,6 +105,9 @@ describe("OpsRequestsView", () => {
     expect(screen.getByText("View toggle")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
     expect(screen.getByText(/Last updated .* by admin@example\.com · 5 imported/)).toBeInTheDocument();
+
+    const team = screen.getByRole("group", { name: "Team" });
+    expect(within(team).getByRole("button", { name: "Operations" })).toHaveAttribute("aria-pressed", "true");
 
     const tabs = screen.getByRole("group", { name: "Request category" });
     expect(within(tabs).getByRole("button", { name: "Merge Requests" })).toHaveAttribute("aria-pressed", "true");
@@ -211,58 +226,66 @@ describe("OpsRequestsView", () => {
     expect(screen.queryByText("Couldn't load the latest data")).not.toBeInTheDocument();
   });
 
-  describe("team toggle", () => {
+  describe("team and category layers", () => {
     function team(name: string) {
       return within(screen.getByRole("group", { name: "Team" })).getByRole("button", { name });
     }
 
-    it("shows Operations | Data Analytics after the category toggle, Operations by default", () => {
+    it("shows Team before the type toggle, Operations by default", () => {
       render(<OpsRequestsView dataset={teamDataset} isAdmin={false} />);
 
       expect(team("Operations")).toHaveAttribute("aria-pressed", "true");
       expect(team("Data Analytics")).toHaveAttribute("aria-pressed", "false");
-      const row = screen.getByRole("group", { name: "Request category" }).parentElement!;
-      expect(within(row).getByRole("group", { name: "Team" })).toBeInTheDocument();
+      const row = screen.getByRole("group", { name: "Team" }).parentElement!;
+      expect(within(row).getByRole("group", { name: "Request category" })).toBeInTheDocument();
+      expect(screen.queryByRole("group", { name: "Category" })).not.toBeInTheDocument();
     });
 
     it.each([
       ["merge", "operations", ["MR-M1", "SD1002"]],
       ["issues", "operations", ["SD1001", "SD1003", "SD1004", "SD1005"]],
-      ["merge", "data_analytics", ["DA-MR1"]],
-      ["issues", "data_analytics", ["DA-I1", "DA-I2"]],
+      ["new-dashboard", "data_analytics", ["DA-D1"]],
+      ["new-report", "data_analytics", ["DA-R1"]],
+      ["adhoc-report", "data_analytics", ["DA-A1"]],
+      ["other", "data_analytics", ["DA-O1"]],
     ] as const)("the %s view of %s shows only its kind and team", (tab, teamValue, ids) => {
-      render(<OpsRequestsView dataset={teamDataset} isAdmin={false} initialTab={tab} initialTeam={teamValue} />);
+      render(
+        <OpsRequestsView dataset={teamDataset} isAdmin={false} initialTab={tab} initialTeam={teamValue} />,
+      );
 
       expect(visibleIds().sort()).toEqual([...ids].sort());
       const overview = screen.getByRole("region", { name: "Ops request overview" });
-      expect(within(overview).getByText(/^Total (merge requests|issues)$/).nextSibling).toHaveTextContent(String(ids.length));
+      expect(within(overview).getByText(/^Total /).nextSibling).toHaveTextContent(String(ids.length));
     });
 
-    it("switches team, keeps the tab, and syncs the team param (Operations leaves the URL)", async () => {
+    it("switches team, resets to that team's default tab, and syncs the URL", async () => {
       const user = userEvent.setup();
       window.history.replaceState(null, "", "/datalake-ops?view=requests&tab=issues");
       render(<OpsRequestsView dataset={teamDataset} isAdmin={false} initialTab="issues" />);
 
       await user.click(team("Data Analytics"));
       expect(team("Data Analytics")).toHaveAttribute("aria-pressed", "true");
-      expect(window.location.search).toBe("?view=requests&tab=issues&team=analytics");
-      expect(visibleIds().sort()).toEqual(["DA-I1", "DA-I2"]);
-      expect(screen.getByRole("button", { name: "Issues" })).toHaveAttribute("aria-pressed", "true");
-
-      await user.click(screen.getByRole("button", { name: "Merge Requests" }));
       expect(window.location.search).toBe("?view=requests&team=analytics");
-      expect(visibleIds()).toEqual(["DA-MR1"]);
+      expect(visibleIds()).toEqual(["DA-D1"]);
+      expect(screen.getByRole("button", { name: "New dashboard" })).toHaveAttribute("aria-pressed", "true");
+      expect(screen.queryByRole("button", { name: "Issues" })).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: "Other" }));
+      expect(window.location.search).toBe("?view=requests&team=analytics&tab=other");
+      expect(visibleIds()).toEqual(["DA-O1"]);
 
       await user.click(team("Operations"));
       expect(window.location.search).toBe("?view=requests");
       expect(visibleIds()).toEqual(["MR-M1", "SD1002"]);
+      expect(screen.getByRole("button", { name: "Merge Requests" })).toHaveAttribute("aria-pressed", "true");
     });
 
     it("opens straight on Data Analytics from initialTeam", () => {
       render(<OpsRequestsView dataset={teamDataset} isAdmin={false} initialTeam="data_analytics" />);
 
       expect(team("Data Analytics")).toHaveAttribute("aria-pressed", "true");
-      expect(visibleIds()).toEqual(["DA-MR1"]);
+      expect(screen.getByRole("group", { name: "Category" })).toBeInTheDocument();
+      expect(visibleIds()).toEqual(["DA-D1"]);
     });
 
     it("shows the selected team's latest upload in the summary", async () => {
@@ -271,7 +294,7 @@ describe("OpsRequestsView", () => {
 
       expect(screen.getByText(/Last updated .* by admin@example\.com · 5 imported/)).toBeInTheDocument();
       await user.click(team("Data Analytics"));
-      expect(screen.getByText(/Last updated .* by analyst@example\.com · 2 imported/)).toBeInTheDocument();
+      expect(screen.getByText(/Last updated .* by analyst@example\.com · 4 imported/)).toBeInTheDocument();
       expect(screen.queryByText(/admin@example\.com/)).not.toBeInTheDocument();
     });
 
@@ -283,25 +306,32 @@ describe("OpsRequestsView", () => {
       expect(screen.getByText("No data uploaded yet for Data Analytics")).toBeInTheDocument();
     });
 
-    it("shows a team- and kind-specific empty state", async () => {
+    it("shows a team- and category-specific empty state", async () => {
       const user = userEvent.setup();
-      render(<OpsRequestsView dataset={dataset} isAdmin={false} initialTab="issues" />);
+      render(<OpsRequestsView dataset={dataset} isAdmin={false} />);
 
       await user.click(team("Data Analytics"));
-      expect(screen.getByText("No issues for Data Analytics yet.")).toBeInTheDocument();
+      expect(screen.getByText("No new dashboard requests for Data Analytics yet.")).toBeInTheDocument();
       expect(screen.queryByRole("region", { name: "Ops request overview" })).not.toBeInTheDocument();
 
-      await user.click(screen.getByRole("button", { name: "Merge Requests" }));
-      expect(screen.getByText("No merge requests for Data Analytics yet.")).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Other" }));
+      expect(screen.getByText("No other requests for Data Analytics yet.")).toBeInTheDocument();
     });
 
-    it("shows the empty state for a kind the team has none of, though the team has data", () => {
-      const onlyMerge: OpsDataset = {
+    it("shows the empty state for a category the team has none of, though the team has data", () => {
+      const onlyDashboard: OpsDataset = {
         ...teamDataset,
-        requests: teamDataset.requests.filter((request) => request.interactionId !== "DA-I1" && request.interactionId !== "DA-I2"),
+        requests: teamDataset.requests.filter((request) => request.interactionId === "DA-D1" || request.team === "operations"),
       };
-      render(<OpsRequestsView dataset={onlyMerge} isAdmin={false} initialTab="issues" initialTeam="data_analytics" />);
-      expect(screen.getByText("No issues for Data Analytics yet.")).toBeInTheDocument();
+      render(
+        <OpsRequestsView
+          dataset={onlyDashboard}
+          isAdmin={false}
+          initialTab="new-report"
+          initialTeam="data_analytics"
+        />,
+      );
+      expect(screen.getByText("No new report requests for Data Analytics yet.")).toBeInTheDocument();
     });
   });
 

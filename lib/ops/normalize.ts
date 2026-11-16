@@ -1,6 +1,6 @@
 import { normalizeHeader, type RawSheet } from "@/lib/sheets/parse-sheet";
-import { isMergeRequestType, readRequestType } from "./svc-options";
-import { isOpsStatus, type OpsRequest } from "./types";
+import { isMergeRequestType, readCategory, readRequestType } from "./svc-options";
+import { isOpsStatus, type OpsRequest, type OpsTeam } from "./types";
 
 export const REQUIRED_COLUMNS = [
   "Interaction ID",
@@ -43,7 +43,7 @@ export function parseSheetDate(value: string): string | null {
   return date.toISOString().slice(0, 19);
 }
 
-export function normalizeRequests(sheet: RawSheet): NormalizeResult {
+export function normalizeRequests(sheet: RawSheet, team: OpsTeam = "operations"): NormalizeResult {
   const missingHeaders = REQUIRED_COLUMNS.filter(
     (column) => !sheet.headers.includes(normalizeHeader(column)),
   );
@@ -52,6 +52,7 @@ export function normalizeRequests(sheet: RawSheet): NormalizeResult {
   const errors: RowError[] = [];
   const requests: OpsRequest[] = [];
   const seenIds = new Map<string, number>();
+  const analytics = team === "data_analytics";
 
   for (const row of sheet.rows) {
     const value = (
@@ -106,11 +107,12 @@ export function normalizeRequests(sheet: RawSheet): NormalizeResult {
 
     const requestorName = value("Requestor Name");
     const assignedTo = value("Assigned To");
-    const requestType = readRequestType(value("Svc Options"));
+    const svcOptions = value("Svc Options");
+    // Operations uses RequestType (Merge Request → merge tab). Data Analytics uses Category.
+    const requestType = analytics ? readCategory(svcOptions) : readRequestType(svcOptions);
     requests.push({
       id: "",
-      // Placeholder only: the upload's team is sent separately as p_team.
-      team: "operations",
+      team,
       source: "import",
       interactionId,
       status,
@@ -126,7 +128,7 @@ export function normalizeRequests(sheet: RawSheet): NormalizeResult {
       assignedTo,
       assignedToKey: assignedTo.toLowerCase(),
       requestType,
-      isMergeRequest: isMergeRequestType(requestType),
+      isMergeRequest: analytics ? false : isMergeRequestType(requestType),
     });
   }
 

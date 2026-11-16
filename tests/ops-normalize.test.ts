@@ -131,6 +131,31 @@ describe("normalizeRequests", () => {
     ]);
   });
 
+  it("reads Category for Data Analytics uploads and never flags merges", () => {
+    const form = (category: string) =>
+      `<form><select id="Category" type="string" label="Category">${category}<option>New dashboard</option></select></form>`;
+    const result = normalizeRequests(
+      sheetOf(
+        [
+          { ...validRow, "Interaction ID": "SD1", "Svc Options": form("New dashboard") },
+          { ...validRow, "Interaction ID": "SD2", "Svc Options": form("New report") },
+          { ...validRow, "Interaction ID": "SD3", "Svc Options": form("Adhoc report") },
+          { ...validRow, "Interaction ID": "SD4", "Svc Options": "" },
+        ],
+        [...REQUIRED_COLUMNS, "Svc Options"],
+      ),
+      "data_analytics",
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.requests.map((request) => [request.team, request.requestType, request.isMergeRequest])).toEqual([
+      ["data_analytics", "New dashboard", false],
+      ["data_analytics", "New report", false],
+      ["data_analytics", "Adhoc report", false],
+      ["data_analytics", "", false],
+    ]);
+  });
+
   it("matches statuses without regard to case and lowercases person keys", () => {
     const result = normalizeRequests(sheetOf([
       { ...validRow, Status: "PENDING", "Close Date": "", "Requestor Name": "HElGhandour", "Assigned To": "AmdElsabban" },
