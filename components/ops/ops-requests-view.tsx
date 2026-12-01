@@ -179,14 +179,6 @@ export function OpsRequestsView({
       <div className="kpi-row-header ops-tab-row">
         <div className="ops-tab-toggles">
           <SegmentedToggle label="Team" options={TEAM_OPTIONS} value={team} onChange={changeTeam} />
-          {analytics ? null : (
-            <SegmentedToggle
-              label="Request category"
-              options={OPS_TAB_OPTIONS}
-              value={isOperationsTab(tab) ? tab : "merge"}
-              onChange={changeTab}
-            />
-          )}
         </div>
         <div className="ops-tab-actions">
           {isAdmin && !loadError ? (
@@ -212,16 +204,25 @@ export function OpsRequestsView({
           isAdmin={isAdmin}
           admin={admin}
           statusCards={analytics ? "binary" : "detailed"}
-          afterKpis={analytics ? (
+          afterKpis={(
             <div className="kpi-row-header ops-tab-row">
-              <SegmentedToggle
-                label="Category"
-                options={DA_TAB_OPTIONS}
-                value={categoryTab}
-                onChange={changeTab}
-              />
+              {analytics ? (
+                <SegmentedToggle
+                  label="Category"
+                  options={DA_TAB_OPTIONS}
+                  value={categoryTab}
+                  onChange={changeTab}
+                />
+              ) : (
+                <SegmentedToggle
+                  label="Request category"
+                  options={OPS_TAB_OPTIONS}
+                  value={isOperationsTab(tab) ? tab : "merge"}
+                  onChange={changeTab}
+                />
+              )}
             </div>
-          ) : null}
+          )}
         />
       )}
       {adding ? (

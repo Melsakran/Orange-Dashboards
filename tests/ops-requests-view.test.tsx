@@ -236,8 +236,10 @@ describe("OpsRequestsView", () => {
 
       expect(team("Operations")).toHaveAttribute("aria-pressed", "true");
       expect(team("Data Analytics")).toHaveAttribute("aria-pressed", "false");
-      const row = screen.getByRole("group", { name: "Team" }).parentElement!;
-      expect(within(row).getByRole("group", { name: "Request category" })).toBeInTheDocument();
+      const overview = screen.getByRole("region", { name: "Ops request overview" });
+      const category = screen.getByRole("group", { name: "Request category" });
+      expect(overview.compareDocumentPosition(category) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(screen.getByRole("group", { name: "Team" }).parentElement).not.toContainElement(category);
       expect(screen.queryByRole("group", { name: "Category" })).not.toBeInTheDocument();
     });
 
