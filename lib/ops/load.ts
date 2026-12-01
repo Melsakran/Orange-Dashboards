@@ -32,6 +32,8 @@ export function mapOpsRequestRow(row: Tables<"ops_requests">): OpsRequest {
     description: row.description,
     requestorName: row.requestor_name,
     requestorKey: row.requestor_key,
+    department: row.department,
+    departmentKey: row.department_key,
     closeDate: row.close_date ? wallClock(row.close_date) : null,
     closureCode: row.closure_code,
     closureComments: row.closure_comments,

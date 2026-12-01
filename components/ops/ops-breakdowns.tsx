@@ -23,7 +23,7 @@ function PersonTable({
         <table className="ops-table">
           <thead>
             <tr>
-              <th scope="col">Name</th>
+              <th scope="col">Department</th>
               <th scope="col" className="ops-number">Total</th>
               <th scope="col" className="ops-number">Open</th>
               <th scope="col" className="ops-number">In progress</th>
@@ -63,10 +63,10 @@ function PersonTable({
 
 export function OpsBreakdowns({
   closureCodes,
-  requestors,
+  departments,
 }: {
   closureCodes: ClosureCodeRow[];
-  requestors: PersonRow[];
+  departments: PersonRow[];
 }) {
   return (
     <div className="ops-breakdowns">
@@ -86,7 +86,7 @@ export function OpsBreakdowns({
           ))}
         </ul>
       </section>
-      <PersonTable title="By requestor" id="ops-requestor-title" rows={requestors} showResolution={false} />
+      <PersonTable title="By department" id="ops-department-title" rows={departments} showResolution={false} />
     </div>
   );
 }

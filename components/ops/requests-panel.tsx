@@ -16,7 +16,7 @@ import { OpsTimeline } from "./ops-timeline";
 import type { OpsAdminContext } from "./request-admin-actions";
 import { useClientNow } from "./use-client-now";
 
-/** One layout for every view: KPIs, weekly chart, closure codes, requestors, and the list. */
+/** One layout for every view: KPIs, weekly chart, closure codes, departments, and the list. */
 function EmptyRequests({ noun, teamLabel, isAdmin }: { noun: string; teamLabel: string; isAdmin: boolean }) {
   return (
     <section className="view-state ops-empty">
@@ -65,7 +65,7 @@ export function RequestsPanel({
 
   const kpis = useMemo(() => summarizeKpis(metricsSource, nowMs), [metricsSource, nowMs]);
   const closureCodes = useMemo(() => breakdownByClosureCode(requests), [requests]);
-  const requestors = useMemo(() => groupByPerson(requests, "requestor"), [requests]);
+  const departments = useMemo(() => groupByPerson(requests, "department"), [requests]);
   const weeks = useMemo(() => weeklyBuckets(requests), [requests]);
 
   if (!metricsSource.length) {
@@ -90,7 +90,7 @@ export function RequestsPanel({
       {requests.length ? (
         <>
           <OpsTimeline weeks={weeks} />
-          <OpsBreakdowns closureCodes={closureCodes} requestors={requestors} />
+          <OpsBreakdowns closureCodes={closureCodes} departments={departments} />
           <OpsTicketList
             requests={requests}
             statusFilter={statusFilter}

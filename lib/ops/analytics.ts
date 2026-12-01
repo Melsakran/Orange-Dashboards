@@ -132,7 +132,7 @@ export function breakdownByClosureCode(requests: OpsRequest[]): ClosureCodeRow[]
 
 export function groupByPerson(
   requests: OpsRequest[],
-  field: "assignee" | "requestor",
+  field: "assignee" | "requestor" | "department",
 ): PersonRow[] {
   type PersonGroup = {
     requests: OpsRequest[];
@@ -141,8 +141,16 @@ export function groupByPerson(
   const groups = new Map<string, PersonGroup>();
 
   requests.forEach((request, index) => {
-    const key = field === "assignee" ? request.assignedToKey : request.requestorKey;
-    const name = field === "assignee" ? request.assignedTo : request.requestorName;
+    const key = field === "assignee"
+      ? request.assignedToKey
+      : field === "department"
+        ? request.departmentKey
+        : request.requestorKey;
+    const name = field === "assignee"
+      ? request.assignedTo
+      : field === "department"
+        ? request.department
+        : request.requestorName;
     const group: PersonGroup = groups.get(key) ?? { requests: [], spellings: new Map() };
     group.requests.push(request);
     const spelling = group.spellings.get(name) ?? { count: 0, firstIndex: index };
@@ -220,6 +228,7 @@ export function filterRequests(requests: OpsRequest[], filters: RequestFilters):
       request.requestTitle,
       request.description,
       request.requestorName,
+      request.department,
       request.assignedTo,
       request.closureComments,
     ].some((value) => value.toLowerCase().includes(query)))

@@ -545,6 +545,8 @@ export type Database = {
           is_merge_request: boolean;
           request_title: string;
           request_type: string;
+          department: string;
+          department_key: string;
           requestor_key: string;
           requestor_name: string;
           status: string;
@@ -568,6 +570,8 @@ export type Database = {
           is_merge_request?: boolean;
           request_title?: string;
           request_type?: string;
+          department?: string;
+          department_key?: string;
           requestor_key?: string;
           requestor_name?: string;
           status: string;
@@ -591,6 +595,8 @@ export type Database = {
           is_merge_request?: boolean;
           request_title?: string;
           request_type?: string;
+          department?: string;
+          department_key?: string;
           requestor_key?: string;
           requestor_name?: string;
           status?: string;

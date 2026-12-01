@@ -50,6 +50,9 @@ export interface OpsRequest {
   description: string;
   requestorName: string;
   requestorKey: string;
+  /** Department from the export column "debt". */
+  department: string;
+  departmentKey: string;
   closeDate: string | null;
   closureCode: string;
   closureComments: string;

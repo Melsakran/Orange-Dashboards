@@ -140,6 +140,7 @@ describe("ops requests database", () => {
     await db.exec(read("supabase/migrations/0041_ops_issues.sql"));
     await db.exec(read("supabase/migrations/0042_ops_teams.sql"));
     await db.exec(read("supabase/migrations/0043_ops_manual_request_type.sql"));
+    await db.exec(read("supabase/migrations/0045_ops_department.sql"));
     await db.exec(`
       insert into auth.users (id) values ('${ADMIN_ID}'), ('${USER_ID}');
       insert into public.admin_users (auth_user_id, email, display_name)
@@ -229,6 +230,22 @@ describe("ops requests database", () => {
       { interaction_id: "SD1", request_type: "Merge Request", is_merge_request: true },
       { interaction_id: "SD2", request_type: "", is_merge_request: false },
     ]);
+  });
+
+  it("stores department from the debt column and keeps older rows blank", async () => {
+    await setIdentity(db, "authenticated", ADMIN_ID);
+    await replace(db, "debt.csv", [
+      row("SD1", { department: "FINANCE", department_key: "finance" }),
+      row("SD2"),
+    ]);
+    expect(await db.query(
+      "select interaction_id, department, department_key from public.ops_requests order by interaction_id",
+    )).toMatchObject({
+      rows: [
+        { interaction_id: "SD1", department: "FINANCE", department_key: "finance" },
+        { interaction_id: "SD2", department: "", department_key: "" },
+      ],
+    });
   });
 
   it("keeps the previous rows when a replace fails", async () => {

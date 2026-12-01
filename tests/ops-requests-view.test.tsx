@@ -126,7 +126,7 @@ describe("OpsRequestsView", () => {
     expect(screen.getByRole("region", { name: "Closure codes" })).toHaveTextContent("Successful");
     expect(screen.queryByRole("region", { name: "By request type" })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "By assignee" })).not.toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "By requestor" })).toHaveTextContent("nfawzy");
+    expect(screen.getByRole("region", { name: "By department" })).toHaveTextContent("FINANCE");
     expect(screen.getByRole("listitem", { name: "Week of May 4: 1 assigned, 1 closed" })).toBeInTheDocument();
 
     expect(visibleIds()).toEqual(["MR-M1", "SD1002"]);
@@ -154,7 +154,7 @@ describe("OpsRequestsView", () => {
     expect(within(overview).getByText("Total issues").nextSibling).toHaveTextContent("4");
     expect(screen.getByRole("region", { name: "Requests" })).toHaveTextContent("4 of 4 shown");
     expect(screen.getByRole("region", { name: "Closure codes" })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "By requestor" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "By department" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Merge Requests" }));
     expect(window.location.search).toBe("?view=requests");

@@ -11,7 +11,7 @@ import {
 import { parseCsv, tableToSheet } from "@/lib/sheets/parse-sheet";
 
 type Column = (typeof REQUIRED_COLUMNS)[number] | (typeof OPTIONAL_COLUMNS)[number];
-const OLD_TEMPLATE: readonly Column[] = [...REQUIRED_COLUMNS, "Title", "Closure Comments"];
+const OLD_TEMPLATE: readonly Column[] = [...REQUIRED_COLUMNS, "Title", "Requestor Name", "Closure Comments"];
 
 const validRow: Partial<Record<Column, string>> = {
   "Interaction ID": "SD1",
@@ -72,6 +72,8 @@ describe("normalizeRequests", () => {
       description: "test",
       requestorName: "rshalim",
       requestorKey: "rshalim",
+      department: "",
+      departmentKey: "",
       closeDate: "2026-06-15T16:35:00",
       closureCode: "Successful",
       closureComments: "testing",
@@ -153,6 +155,22 @@ describe("normalizeRequests", () => {
       ["data_analytics", "New report", false],
       ["data_analytics", "Adhoc report", false],
       ["data_analytics", "", false],
+    ]);
+  });
+
+  it("maps the debt column to department and does not require a requestor", () => {
+    const result = normalizeRequests(sheetOf(
+      [
+        { ...validRow, "Requestor Name": "", Debt: "FINANCE" },
+        { ...validRow, "Interaction ID": "SD2", "Requestor Name": "", Debt: " OutSourced-Orange " },
+      ],
+      [...REQUIRED_COLUMNS, "Debt"],
+    ));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.requests.map((request) => [request.department, request.departmentKey, request.requestorName])).toEqual([
+      ["FINANCE", "finance", ""],
+      ["OutSourced-Orange", "outsourced-orange", ""],
     ]);
   });
 

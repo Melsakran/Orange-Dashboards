@@ -8,14 +8,13 @@ export const REQUIRED_COLUMNS = [
   "Assignment Time",
   "Request Title",
   "Description",
-  "Requestor Name",
   "Close Date",
   "Closure Code",
   "Assigned To",
 ] as const;
 
-/** Older exports carry Title and Closure Comments; the current template carries Svc Options instead. */
-export const OPTIONAL_COLUMNS = ["Title", "Closure Comments", "Svc Options"] as const;
+/** Older exports carry Title, Requestor Name, and Closure Comments. Current exports carry Svc Options and debt (department). */
+export const OPTIONAL_COLUMNS = ["Title", "Closure Comments", "Svc Options", "Requestor Name", "Debt"] as const;
 
 export interface RowError {
   rowNumber: number;
@@ -106,6 +105,7 @@ export function normalizeRequests(sheet: RawSheet, team: OpsTeam = "operations")
     }
 
     const requestorName = value("Requestor Name");
+    const department = value("Debt");
     const assignedTo = value("Assigned To");
     const svcOptions = value("Svc Options");
     // Operations uses RequestType (Merge Request → merge tab). Data Analytics uses Category.
@@ -122,6 +122,8 @@ export function normalizeRequests(sheet: RawSheet, team: OpsTeam = "operations")
       description: value("Description"),
       requestorName,
       requestorKey: requestorName.toLowerCase(),
+      department,
+      departmentKey: department.toLowerCase(),
       closeDate,
       closureCode: value("Closure Code"),
       closureComments: value("Closure Comments"),

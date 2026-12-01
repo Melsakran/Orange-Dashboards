@@ -11,6 +11,8 @@ export type OpsReplaceRow = {
   description: string;
   requestor_name: string;
   requestor_key: string;
+  department: string;
+  department_key: string;
   close_date: string | null;
   closure_code: string;
   closure_comments: string;
@@ -30,6 +32,8 @@ export function toReplaceRows(requests: OpsRequest[]): OpsReplaceRow[] {
     description: request.description,
     requestor_name: request.requestorName,
     requestor_key: request.requestorKey,
+    department: request.department,
+    department_key: request.departmentKey,
     close_date: request.closeDate,
     closure_code: request.closureCode,
     closure_comments: request.closureComments,

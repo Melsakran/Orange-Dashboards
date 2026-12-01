@@ -31,6 +31,7 @@ function OpsRequestDetails({
     ["Status", OPS_STATUS_LABELS[request.status]],
     ["Request type", request.requestType],
     ["Title", request.title],
+    ["Department", request.department],
     ["Requestor", request.requestorName],
     ["Assigned to", request.assignedTo],
     ["Assigned", formatTimestamp(request.assignmentTime)],
@@ -127,7 +128,7 @@ export function OpsTicketList({
                 <th scope="col">ID</th>
                 <th scope="col">Request</th>
                 <th scope="col">Status</th>
-                <th scope="col">Requestor</th>
+                <th scope="col">Department</th>
                 <th scope="col">Assignee</th>
                 <th scope="col">Assigned</th>
                 <th scope="col">Closed</th>
@@ -158,7 +159,7 @@ export function OpsTicketList({
                       {OPS_STATUS_LABELS[request.status]}
                     </span>
                   </td>
-                  <td>{request.requestorName || "—"}</td>
+                  <td>{request.department || "—"}</td>
                   <td>{request.assignedTo || "—"}</td>
                   <td>{formatTimestamp(request.assignmentTime)}</td>
                   <td>{formatTimestamp(request.closeDate)}</td>

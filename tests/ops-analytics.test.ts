@@ -106,6 +106,19 @@ describe("groupByPerson", () => {
     ]);
   });
 
+  it("groups departments without regard to case and keeps the most common spelling", () => {
+    const requests = [
+      makeOpsRequest({ interactionId: "A", department: "Outsourced-Orange", departmentKey: "outsourced-orange" }),
+      makeOpsRequest({ interactionId: "B", department: "Outsourced-Orange", departmentKey: "outsourced-orange" }),
+      makeOpsRequest({ interactionId: "C", department: "OutSourced-Orange", departmentKey: "outsourced-orange" }),
+      makeOpsRequest({ interactionId: "D", department: "FINANCE", departmentKey: "finance" }),
+    ];
+    expect(groupByPerson(requests, "department").map((row) => [row.name, row.total])).toEqual([
+      ["Outsourced-Orange", 3],
+      ["FINANCE", 1],
+    ]);
+  });
+
   it("uses the most common spelling for requestors", () => {
     expect(groupByPerson(sampleRequests, "requestor").map((row) => [row.name, row.total])).toEqual([
       ["NFawzy", 3],
