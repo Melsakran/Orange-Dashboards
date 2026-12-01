@@ -27,39 +27,85 @@ function Metric({ label, value, meta }: { label: string; value: string | number;
   );
 }
 
+function StatusCard({
+  label,
+  count,
+  color,
+  active,
+  onClick,
+}: {
+  label: string;
+  count: number;
+  color: string;
+  active: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="kpi-card kpi-card-button"
+      data-active={active}
+      aria-pressed={active}
+      style={{ ["--kpi-accent" as string]: color }}
+      onClick={onClick}
+    >
+      <p className="kpi-label">{label}</p>
+      <p className="kpi-value">{count}</p>
+      <p className="kpi-meta">Click to filter requests</p>
+    </button>
+  );
+}
+
 export function OpsKpis({
   kpis,
   noun = "merge requests",
   statusFilter,
   onStatusFilterChange,
+  statusCards = "detailed",
 }: {
   kpis: OpsKpiValues;
   /** What the cards count, e.g. "merge requests" or "issues". */
   noun?: string;
   statusFilter: OpsStatusFilter;
   onStatusFilterChange: (filter: OpsStatusFilter) => void;
+  /** Data Analytics collapses Open, In Progress, and Pending into one Open card. */
+  statusCards?: "detailed" | "binary";
 }) {
+  const toggle = (filter: OpsStatusFilter, active: boolean) => onStatusFilterChange(active ? "all" : filter);
+  const openCount = kpis.counts.open + kpis.counts.in_progress + kpis.counts.pending;
+
   return (
     <section className="kpi-grid kpi-grid-status" aria-label="Ops request overview">
       <Metric label={`Total ${noun}`} value={kpis.total} meta="For the selected team" />
-      {OPS_STATUSES.map((status) => {
-        const active = statusFilter === status;
-        return (
-          <button
-            type="button"
+      {statusCards === "binary" ? (
+        <>
+          <StatusCard
+            label="Open"
+            count={openCount}
+            color={STATUS_COLORS.open}
+            active={statusFilter === "unclosed"}
+            onClick={() => toggle("unclosed", statusFilter === "unclosed")}
+          />
+          <StatusCard
+            label="Closed"
+            count={kpis.counts.closed}
+            color={STATUS_COLORS.closed}
+            active={statusFilter === "closed"}
+            onClick={() => toggle("closed", statusFilter === "closed")}
+          />
+        </>
+      ) : (
+        OPS_STATUSES.map((status) => (
+          <StatusCard
             key={status}
-            className="kpi-card kpi-card-button"
-            data-active={active}
-            aria-pressed={active}
-            style={{ ["--kpi-accent" as string]: STATUS_COLORS[status] }}
-            onClick={() => onStatusFilterChange(active ? "all" : status)}
-          >
-            <p className="kpi-label">{OPS_STATUS_LABELS[status]}</p>
-            <p className="kpi-value">{kpis.counts[status]}</p>
-            <p className="kpi-meta">Click to filter requests</p>
-          </button>
-        );
-      })}
+            label={OPS_STATUS_LABELS[status]}
+            count={kpis.counts[status]}
+            color={STATUS_COLORS[status]}
+            active={statusFilter === status}
+            onClick={() => toggle(status, statusFilter === status)}
+          />
+        ))
+      )}
       <Metric label="Closure rate" value={formatPercent(kpis.closureRate)} meta="Closed of all requests" />
       <Metric
         label="Avg resolution"

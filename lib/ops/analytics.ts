@@ -6,7 +6,8 @@ export const DAY_MS = 24 * HOUR_MS;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const NONE_LABEL = "(none)";
 
-export type OpsStatusFilter = OpsStatus | "all";
+/** `unclosed` groups Open, In Progress, and Pending. */
+export type OpsStatusFilter = OpsStatus | "all" | "unclosed";
 
 export interface RequestFilters {
   status: OpsStatusFilter;
@@ -209,7 +210,11 @@ export function weeklyBuckets(requests: OpsRequest[]): WeekBucket[] {
 export function filterRequests(requests: OpsRequest[], filters: RequestFilters): OpsRequest[] {
   const query = filters.query.trim().toLowerCase();
   return requests
-    .filter((request) => filters.status === "all" || request.status === filters.status)
+    .filter((request) => {
+      if (filters.status === "all") return true;
+      if (filters.status === "unclosed") return request.status !== "closed";
+      return request.status === filters.status;
+    })
     .filter((request) => !query || [
       request.interactionId,
       request.requestTitle,

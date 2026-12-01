@@ -69,12 +69,15 @@ export function OpsTicketList({
   statusFilter,
   onStatusFilterChange,
   admin,
+  groupOpenStatuses = false,
 }: {
   requests: OpsRequest[];
   statusFilter: OpsStatusFilter;
   onStatusFilterChange: (filter: OpsStatusFilter) => void;
   /** Admin-only edit and delete for manual items; omitted for visitors. */
   admin?: OpsAdminContext;
+  /** Offer the combined Open filter used by the Data Analytics KPI cards. */
+  groupOpenStatuses?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -109,6 +112,7 @@ export function OpsTicketList({
             onChange={(event) => onStatusFilterChange(event.target.value as OpsStatusFilter)}
           >
             <option value="all">All statuses</option>
+            {groupOpenStatuses ? <option value="unclosed">Open</option> : null}
             {OPS_STATUSES.map((status) => (
               <option key={status} value={status}>{OPS_STATUS_LABELS[status]}</option>
             ))}

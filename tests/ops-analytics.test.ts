@@ -145,6 +145,11 @@ describe("filterRequests", () => {
       .toEqual(["SD1003", "SD1002", "SD1001"]);
   });
 
+  it("treats unclosed as open, in progress, and pending", () => {
+    expect(ids(filterRequests(sampleRequests, { status: "unclosed", query: "" })))
+      .toEqual(["SD1005", "SD1004"]);
+  });
+
   it("searches ID, titles, description, people, and comments without regard to case", () => {
     const search = (query: string) =>
       ids(filterRequests(sampleRequests, { status: "all", query }));

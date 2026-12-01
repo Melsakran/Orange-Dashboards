@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   breakdownByClosureCode,
   groupByPerson,
@@ -17,56 +17,91 @@ import type { OpsAdminContext } from "./request-admin-actions";
 import { useClientNow } from "./use-client-now";
 
 /** One layout for every view: KPIs, weekly chart, closure codes, requestors, and the list. */
+function EmptyRequests({ noun, teamLabel, isAdmin }: { noun: string; teamLabel: string; isAdmin: boolean }) {
+  return (
+    <section className="view-state ops-empty">
+      <p className="view-state-title">
+        No {noun} for {teamLabel} yet.
+      </p>
+      <p>
+        {isAdmin
+          ? "Use Upload above to add a service-desk export, or add one manually."
+          : "An admin hasn't added any yet."}
+      </p>
+    </section>
+  );
+}
+
 export function RequestsPanel({
   requests,
+  kpiRequests,
   noun,
+  kpiNoun,
   teamLabel,
   isAdmin,
   admin,
+  statusCards = "detailed",
+  afterKpis,
 }: {
-  /** The requests of one kind (merge or issue) and one team; the caller filters. */
+  /** Requests shown in the chart, breakdowns, and list. */
   requests: OpsRequest[];
-  /** Plural noun for the copy, e.g. "merge requests" or "issues". */
+  /** Requests counted on the KPI cards. Defaults to `requests`. */
+  kpiRequests?: OpsRequest[];
+  /** Plural noun for the list copy, e.g. "merge requests" or "issues". */
   noun: string;
+  /** Plural noun for the total KPI. Defaults to `noun`. */
+  kpiNoun?: string;
   teamLabel: string;
   isAdmin: boolean;
   /** Admin-only edit and delete for manual items; omitted for visitors. */
   admin?: OpsAdminContext;
+  statusCards?: "detailed" | "binary";
+  /** Rendered under the KPI cards, e.g. the Data Analytics category toggle. */
+  afterKpis?: ReactNode;
 }) {
   const nowMs = useClientNow();
   const [statusFilter, setStatusFilter] = useState<OpsStatusFilter>("all");
+  const metricsSource = kpiRequests ?? requests;
 
-  const kpis = useMemo(() => summarizeKpis(requests, nowMs), [nowMs, requests]);
+  const kpis = useMemo(() => summarizeKpis(metricsSource, nowMs), [metricsSource, nowMs]);
   const closureCodes = useMemo(() => breakdownByClosureCode(requests), [requests]);
   const requestors = useMemo(() => groupByPerson(requests, "requestor"), [requests]);
   const weeks = useMemo(() => weeklyBuckets(requests), [requests]);
 
-  if (!requests.length) {
+  if (!metricsSource.length) {
     return (
-      <section className="view-state ops-empty">
-        <p className="view-state-title">
-          No {noun} for {teamLabel} yet.
-        </p>
-        <p>
-          {isAdmin
-            ? "Use Upload above to add a service-desk export, or add one manually."
-            : "An admin hasn't added any yet."}
-        </p>
-      </section>
+      <>
+        {afterKpis}
+        <EmptyRequests noun={noun} teamLabel={teamLabel} isAdmin={isAdmin} />
+      </>
     );
   }
 
   return (
     <>
-      <OpsKpis kpis={kpis} noun={noun} statusFilter={statusFilter} onStatusFilterChange={setStatusFilter} />
-      <OpsTimeline weeks={weeks} />
-      <OpsBreakdowns closureCodes={closureCodes} requestors={requestors} />
-      <OpsTicketList
-        requests={requests}
+      <OpsKpis
+        kpis={kpis}
+        noun={kpiNoun ?? noun}
         statusFilter={statusFilter}
         onStatusFilterChange={setStatusFilter}
-        admin={admin}
+        statusCards={statusCards}
       />
+      {afterKpis}
+      {requests.length ? (
+        <>
+          <OpsTimeline weeks={weeks} />
+          <OpsBreakdowns closureCodes={closureCodes} requestors={requestors} />
+          <OpsTicketList
+            requests={requests}
+            statusFilter={statusFilter}
+            onStatusFilterChange={setStatusFilter}
+            admin={admin}
+            groupOpenStatuses={statusCards === "binary"}
+          />
+        </>
+      ) : (
+        <EmptyRequests noun={noun} teamLabel={teamLabel} isAdmin={isAdmin} />
+      )}
     </>
   );
 }

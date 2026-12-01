@@ -129,6 +129,8 @@ export function OpsRequestsView({
   }, [refresh]);
   const copy = tabCopy(tab, team);
   const teamLabel = OPS_TEAM_LABELS[team];
+  const analytics = team === "data_analytics";
+  const categoryTab = isOperationsTab(tab) ? "new-dashboard" : tab;
 
   function syncUrl(update: (params: URLSearchParams) => void) {
     const url = new URL(window.location.href);
@@ -177,14 +179,7 @@ export function OpsRequestsView({
       <div className="kpi-row-header ops-tab-row">
         <div className="ops-tab-toggles">
           <SegmentedToggle label="Team" options={TEAM_OPTIONS} value={team} onChange={changeTeam} />
-          {team === "data_analytics" ? (
-            <SegmentedToggle
-              label="Category"
-              options={DA_TAB_OPTIONS}
-              value={isOperationsTab(tab) ? "new-dashboard" : tab}
-              onChange={changeTab}
-            />
-          ) : (
+          {analytics ? null : (
             <SegmentedToggle
               label="Request category"
               options={OPS_TAB_OPTIONS}
@@ -208,12 +203,25 @@ export function OpsRequestsView({
         </div>
       ) : (
         <RequestsPanel
-          key={`${team}-${tab}`}
+          key={team}
           requests={visibleRequests}
+          kpiRequests={analytics ? teamRequests : undefined}
           noun={copy.noun}
+          kpiNoun={analytics ? "requests" : undefined}
           teamLabel={teamLabel}
           isAdmin={isAdmin}
           admin={admin}
+          statusCards={analytics ? "binary" : "detailed"}
+          afterKpis={analytics ? (
+            <div className="kpi-row-header ops-tab-row">
+              <SegmentedToggle
+                label="Category"
+                options={DA_TAB_OPTIONS}
+                value={categoryTab}
+                onChange={changeTab}
+              />
+            </div>
+          ) : null}
         />
       )}
       {adding ? (

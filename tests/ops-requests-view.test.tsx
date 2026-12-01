@@ -242,20 +242,29 @@ describe("OpsRequestsView", () => {
     });
 
     it.each([
-      ["merge", "operations", ["MR-M1", "SD1002"]],
-      ["issues", "operations", ["SD1001", "SD1003", "SD1004", "SD1005"]],
-      ["new-dashboard", "data_analytics", ["DA-D1"]],
-      ["new-report", "data_analytics", ["DA-R1"]],
-      ["adhoc-report", "data_analytics", ["DA-A1"]],
-      ["other", "data_analytics", ["DA-O1"]],
-    ] as const)("the %s view of %s shows only its kind and team", (tab, teamValue, ids) => {
+      ["merge", "operations", ["MR-M1", "SD1002"], 2],
+      ["issues", "operations", ["SD1001", "SD1003", "SD1004", "SD1005"], 4],
+      ["new-dashboard", "data_analytics", ["DA-D1"], 4],
+      ["new-report", "data_analytics", ["DA-R1"], 4],
+      ["adhoc-report", "data_analytics", ["DA-A1"], 4],
+      ["other", "data_analytics", ["DA-O1"], 4],
+    ] as const)("the %s view of %s shows only its kind and team", (tab, teamValue, ids, total) => {
       render(
         <OpsRequestsView dataset={teamDataset} isAdmin={false} initialTab={tab} initialTeam={teamValue} />,
       );
 
       expect(visibleIds().sort()).toEqual([...ids].sort());
       const overview = screen.getByRole("region", { name: "Ops request overview" });
-      expect(within(overview).getByText(/^Total /).nextSibling).toHaveTextContent(String(ids.length));
+      expect(within(overview).getByText(/^Total /).nextSibling).toHaveTextContent(String(total));
+      if (teamValue === "data_analytics") {
+        expect(within(overview).getByRole("button", { name: /^Open/ })).toHaveTextContent("4");
+        expect(within(overview).getByRole("button", { name: /^Closed/ })).toHaveTextContent("0");
+        expect(within(overview).queryByRole("button", { name: /^In Progress/ })).not.toBeInTheDocument();
+        expect(within(overview).queryByRole("button", { name: /^Pending/ })).not.toBeInTheDocument();
+        const category = screen.getByRole("group", { name: "Category" });
+        expect(overview.compareDocumentPosition(category) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(screen.getByRole("group", { name: "Team" }).parentElement).not.toContainElement(category);
+      }
     });
 
     it("switches team, resets to that team's default tab, and syncs the URL", async () => {
@@ -318,7 +327,7 @@ describe("OpsRequestsView", () => {
       expect(screen.getByText("No other requests for Data Analytics yet.")).toBeInTheDocument();
     });
 
-    it("shows the empty state for a category the team has none of, though the team has data", () => {
+    it("keeps team-wide Data Analytics KPIs when the selected category is empty", () => {
       const onlyDashboard: OpsDataset = {
         ...teamDataset,
         requests: teamDataset.requests.filter((request) => request.interactionId === "DA-D1" || request.team === "operations"),
@@ -331,6 +340,8 @@ describe("OpsRequestsView", () => {
           initialTeam="data_analytics"
         />,
       );
+      const overview = screen.getByRole("region", { name: "Ops request overview" });
+      expect(within(overview).getByText("Total requests").nextSibling).toHaveTextContent("1");
       expect(screen.getByText("No new report requests for Data Analytics yet.")).toBeInTheDocument();
     });
   });
