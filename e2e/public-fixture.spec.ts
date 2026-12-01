@@ -35,7 +35,7 @@ test.describe("public fixture workspace", () => {
       .getByRole("combobox", { name: "Workspace" })
       .selectOption("development-operations");
     await expect(page).toHaveURL(/\/development-operations$/);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dev Ops");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Infrastructure / Dev Ops");
 
     await page.getByRole("combobox", { name: "Workspace" }).selectOption("pe-ops");
     await expect(page).toHaveURL(/\/pe-ops$/);
@@ -67,7 +67,7 @@ test.describe("public fixture workspace", () => {
       "Hot Topics Daily Follow-up",
       "PE Development",
       "Platforms Development",
-      "Dev Ops",
+      "Infrastructure / Dev Ops",
       "PE Operations",
       "Data Lake Operations",
       "Digital",

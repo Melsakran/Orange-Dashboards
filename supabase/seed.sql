@@ -5,7 +5,7 @@ values
   ('10000000-0000-4000-8000-000000000001', 'hot-topics', 'Hot Topics', 'Cross-team operational priorities and escalations.', 0),
   ('10000000-0000-4000-8000-000000000008', 'pe-delivery', 'PE Development', 'Promo engine delivery priorities tracked manually by the team.', 1),
   ('10000000-0000-4000-8000-000000000007', 'platforms-development', 'Platforms Development', 'Platform delivery priorities tracked manually by the team.', 2),
-  ('10000000-0000-4000-8000-000000000005', 'development-operations', 'Dev Ops', 'Development operations delivery workspace.', 3),
+  ('10000000-0000-4000-8000-000000000005', 'development-operations', 'Infrastructure / Dev Ops', 'Development operations delivery workspace.', 3),
   ('10000000-0000-4000-8000-000000000009', 'pe-ops', 'PE Operations', 'Promo engine operations priorities tracked manually by the team.', 4),
   ('10000000-0000-4000-8000-00000000000a', 'datalake-ops', 'Data Lake Operations', 'Data lake operations priorities tracked manually by the team.', 5),
   ('10000000-0000-4000-8000-00000000000b', 'digital', 'Digital', 'Digital delivery priorities tracked manually by the team.', 6),

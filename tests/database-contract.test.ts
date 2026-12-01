@@ -119,7 +119,7 @@ describe("Supabase core database behavior", () => {
       { slug: "data-lake", name: "Data Lake and AI" },
       { slug: "datalake-operations", name: "Data Lake Operations Jira" },
       { slug: "datalake-ops", name: "Data Lake Operations" },
-      { slug: "development-operations", name: "Dev Ops" },
+      { slug: "development-operations", name: "Infrastructure / Dev Ops" },
       { slug: "digital", name: "Digital" },
       { slug: "pe-delivery", name: "PE Development" },
       { slug: "pe-development", name: "PE Development Jira" },

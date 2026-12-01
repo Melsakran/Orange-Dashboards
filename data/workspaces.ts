@@ -128,7 +128,7 @@ export const workspaces: Workspace[] = [
   },
   {
     slug: "development-operations",
-    name: "Dev Ops",
+    name: "Infrastructure / Dev Ops",
     description: "Operational delivery health for the development operations team.",
     projects: workspaceProjects("dev-ops", "Development Operations Priorities"),
   },
