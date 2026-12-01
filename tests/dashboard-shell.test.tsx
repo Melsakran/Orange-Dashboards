@@ -719,6 +719,7 @@ describe("DashboardShell", () => {
     const toggle = within(overview).getByRole("group", { name: "Project type" });
     const critical = within(toggle).getByRole("button", { name: "Critical Projects" });
     const standard = within(toggle).getByRole("button", { name: "Standard Projects" });
+    const strategic = within(toggle).getByRole("button", { name: "Strategic Projects" });
     const kpiLabels = () => within(overview).getAllByRole("button")
       .map((button) => button.querySelector(".kpi-label")?.textContent)
       .filter(Boolean);
@@ -727,6 +728,7 @@ describe("DashboardShell", () => {
 
     expect(critical).toHaveAttribute("aria-pressed", "true");
     expect(standard).toHaveAttribute("aria-pressed", "false");
+    expect(strategic).toHaveAttribute("aria-pressed", "false");
     expect(kpiLabels()).toEqual([
       "Projects / CRS",
       "Planning",

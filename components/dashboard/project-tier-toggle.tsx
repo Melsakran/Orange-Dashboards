@@ -4,6 +4,7 @@ import type { ProjectTier } from "@/lib/data/dashboard";
 const OPTIONS: ReadonlyArray<{ value: ProjectTier; label: string }> = [
   { value: "critical", label: "Critical Projects" },
   { value: "standard", label: "Standard Projects" },
+  { value: "strategic", label: "Strategic Projects" },
 ];
 
 export function ProjectTierToggle({

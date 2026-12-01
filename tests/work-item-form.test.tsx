@@ -346,6 +346,10 @@ describe("WorkItemForm", () => {
     await user.click(screen.getByRole("button", { name: "Create project" }));
 
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ projectTier: "critical" }));
+
+    await user.selectOptions(screen.getByLabelText("Project type"), "Strategic project");
+    await user.click(screen.getByRole("button", { name: "Create project" }));
+    expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ projectTier: "strategic" }));
   });
 
   it("prefills a critical project and can switch it back to standard", async () => {

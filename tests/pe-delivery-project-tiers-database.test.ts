@@ -98,6 +98,18 @@ describe("PE Development project tiers migration", () => {
     ).rejects.toThrow(/violates check constraint/);
   });
 
+  it("accepts a strategic tag after the follow-up migration", async () => {
+    await db.exec(read("supabase/migrations/0046_pe_delivery_strategic_tier.sql"));
+    await db.exec(`update public.work_items set project_tier = 'strategic' where id = '${ITEM}'`);
+    const result = await db.query<{ project_tier: string }>(
+      `select project_tier from public.work_items where id = $1`,
+      [ITEM],
+    );
+    expect(result.rows[0].project_tier).toBe("strategic");
+    await db.exec(`update public.work_items set project_tier = 'standard' where id = '${ITEM}'`);
+    await db.exec(read(migrationPath));
+  });
+
   it("can be re-run without duplicating or reordering wrongly", async () => {
     await db.exec(read(migrationPath));
     expect((await statuses()).map((row) => row.name)).toEqual(EXPECTED_ORDER);

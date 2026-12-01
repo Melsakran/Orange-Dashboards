@@ -4,6 +4,7 @@ import { useRef, useState, type FormEvent } from "react";
 import type { ProjectPriority } from "@/data/workspaces";
 import { parseWorkingDays, WORKING_DAYS_ERROR } from "@/lib/dashboard/card-format";
 import {
+  asProjectTier,
   projectTierOf,
   type DashboardStatus,
   type DashboardWorkItem,
@@ -454,11 +455,11 @@ export function WorkItemForm({
           <select
             id="work-item-project-tier"
             value={fields.projectTier ?? "standard"}
-            onChange={(event) =>
-              setField("projectTier", event.target.value === "critical" ? "critical" : "standard")}
+            onChange={(event) => setField("projectTier", asProjectTier(event.target.value))}
           >
             <option value="standard">Standard project</option>
             <option value="critical">Critical project</option>
+            <option value="strategic">Strategic project</option>
           </select>
         </div>
       ) : null}

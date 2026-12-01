@@ -47,7 +47,11 @@ export interface DashboardComment {
 
 export type OpsHealthStatus = "Clear" | "Delayed";
 
-export type ProjectTier = "standard" | "critical";
+export type ProjectTier = "standard" | "critical" | "strategic";
+
+export function asProjectTier(value: string | null | undefined): ProjectTier {
+  return value === "critical" || value === "strategic" ? value : "standard";
+}
 
 export interface DashboardWorkItem {
   id: string;
@@ -91,7 +95,7 @@ export function projectMatchesStatusFilter(
 }
 
 export function projectTierOf(item: Pick<DashboardWorkItem, "projectTier">): ProjectTier {
-  return item.projectTier === "critical" ? "critical" : "standard";
+  return asProjectTier(item.projectTier);
 }
 
 export interface DashboardProject extends DashboardWorkItem {
@@ -294,7 +298,9 @@ export function mapDashboardRows(
       ...(item.time_to_market_wd !== null && item.time_to_market_wd !== undefined
         ? { timeToMarketWd: Number(item.time_to_market_wd) }
         : {}),
-      ...(item.project_tier === "critical" ? { projectTier: "critical" as const } : {}),
+      ...(item.project_tier === "critical" || item.project_tier === "strategic"
+        ? { projectTier: item.project_tier }
+        : {}),
       ...(teamTracks?.length ? { teamTracks } : {}),
       sortOrder: item.sort_order,
       updatedAt: item.updated_at,

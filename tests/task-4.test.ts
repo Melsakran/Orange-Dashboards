@@ -265,6 +265,17 @@ describe("dashboard data mapping", () => {
     expect(dashboard.projects[0].subtasks[0]).not.toHaveProperty("projectTier");
     expect(projectTierOf(dashboard.projects[0].subtasks[0])).toBe("standard");
   });
+
+  it("maps the strategic project tag", () => {
+    const dashboard = mapDashboardRows({
+      ...rows,
+      workItems: rows.workItems.map((item) =>
+        item.id === "project" ? { ...item, project_tier: "strategic" } : item),
+    });
+
+    expect(dashboard.projects[0].projectTier).toBe("strategic");
+    expect(projectTierOf(dashboard.projects[0])).toBe("strategic");
+  });
 });
 
 describe("safe return paths", () => {
