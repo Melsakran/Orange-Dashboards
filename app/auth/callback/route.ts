@@ -1,11 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { safeReturnTo } from "@/lib/auth/return-to";
+import { pathAfterAuthCallback } from "@/lib/auth/recovery";
 import { createClient } from "@/lib/supabase/server";
 
 export async function GET(request: NextRequest) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
-  const returnTo = safeReturnTo(url.searchParams.get("next"));
+  const returnTo = pathAfterAuthCallback(url.searchParams.get("type"), url.searchParams.get("next"));
 
   if (code) {
     const supabase = await createClient();

@@ -1595,6 +1595,7 @@ footer {
 }
 
 .primary-button,
+a.primary-button,
 .session-controls button {
   padding: 11px 16px;
   border: 1px solid var(--orange-dark);
@@ -1603,6 +1604,12 @@ footer {
   color: white;
   font-weight: 750;
   cursor: pointer;
+}
+
+a.primary-button {
+  display: inline-block;
+  text-align: center;
+  text-decoration: none;
 }
 
 .primary-button:disabled,

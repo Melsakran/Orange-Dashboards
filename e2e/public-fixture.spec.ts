@@ -140,6 +140,13 @@ test.describe("public fixture workspace", () => {
     await expect(opener).toBeFocused();
   });
 
+  test("password reset page explains an expired link", async ({ page }) => {
+    await page.goto("/reset-password");
+    await expect(page.getByRole("heading", { name: "Set a new password" })).toBeVisible();
+    await expect(page.getByRole("alert")).toContainText("invalid or has expired");
+    await expectAccessible(page);
+  });
+
   test("login is accessible and public admin routes remain protected", async ({ page }) => {
     await page.goto("/login?next=%2Fhot-topics%2Fhistory");
     await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();

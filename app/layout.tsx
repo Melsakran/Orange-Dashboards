@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import Script from "next/script";
+import { RECOVERY_REDIRECT_SCRIPT } from "@/lib/auth/recovery";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -16,7 +18,12 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
       <head>
         <title>Orange Dashboards</title>
       </head>
-      <body>{children}</body>
+      <body>
+        <Script id="recovery-redirect" strategy="beforeInteractive">
+          {RECOVERY_REDIRECT_SCRIPT}
+        </Script>
+        {children}
+      </body>
     </html>
   );
 }
