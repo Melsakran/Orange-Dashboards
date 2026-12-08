@@ -346,6 +346,7 @@ describe("DashboardShell", () => {
             rowCount: 5,
           },
           data_analytics: null,
+          data_quality: null,
         },
       },
       loadError: null,
@@ -414,7 +415,7 @@ describe("DashboardShell", () => {
       expect(window.location.search).toBe("");
 
       await user.click(viewButton("Requests"));
-      expect(screen.getByRole("button", { name: "Merge Requests" })).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByRole("button", { name: "Deployments" })).toHaveAttribute("aria-pressed", "true");
       expect(team("Operations")).toHaveAttribute("aria-pressed", "true");
     });
 

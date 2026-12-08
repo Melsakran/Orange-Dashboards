@@ -15,24 +15,32 @@ export function isOpsStatus(value: string): value is OpsStatus {
 
 export type OpsSource = "import" | "manual";
 
-export type OpsTeam = "operations" | "data_analytics";
+export type OpsTeam = "operations" | "data_analytics" | "data_quality";
 
-export const OPS_TEAMS: readonly OpsTeam[] = ["operations", "data_analytics"];
+export const OPS_TEAMS: readonly OpsTeam[] = ["operations", "data_analytics", "data_quality"];
 
 export const OPS_TEAM_LABELS: Record<OpsTeam, string> = {
   operations: "Operations",
   data_analytics: "Data Analytics",
+  data_quality: "Data Quality",
 };
 
-/** URL value for Data Analytics (`?team=analytics`); Operations is the default and stays out of the URL. */
-const ANALYTICS_PARAM = "analytics";
+/** URL values; Operations is the default and stays out of the URL. */
+const TEAM_PARAMS: Record<Exclude<OpsTeam, "operations">, string> = {
+  data_analytics: "analytics",
+  data_quality: "quality",
+};
 
 export function opsTeamFromParam(value: string | string[] | undefined): OpsTeam {
-  return value === ANALYTICS_PARAM ? "data_analytics" : "operations";
+  const team = Array.isArray(value) ? value[0] : value;
+  if (team === TEAM_PARAMS.data_analytics) return "data_analytics";
+  if (team === TEAM_PARAMS.data_quality) return "data_quality";
+  return "operations";
 }
 
 export function opsTeamToParam(team: OpsTeam): string | null {
-  return team === "data_analytics" ? ANALYTICS_PARAM : null;
+  if (team === "operations") return null;
+  return TEAM_PARAMS[team];
 }
 
 // Request timestamps are wall-clock values formatted as YYYY-MM-DDTHH:MM:SS with no timezone.
@@ -83,6 +91,6 @@ export interface OpsDataset {
 export function emptyOpsDataset(): OpsDataset {
   return {
     requests: [],
-    uploads: { operations: null, data_analytics: null },
+    uploads: { operations: null, data_analytics: null, data_quality: null },
   };
 }

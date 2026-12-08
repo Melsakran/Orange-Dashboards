@@ -5,7 +5,9 @@ import { ModalDialog } from "@/components/ui/modal-dialog";
 import { useFileUpload } from "@/components/ui/use-file-upload";
 import { countByStatus } from "@/lib/ops/analytics";
 import { DA_CATEGORY_OPTIONS, daCategoryTabForRequestType } from "@/lib/ops/categories";
-import { replaceOpsRequests } from "@/lib/ops/mutations";
+import { replaceOpsRequests, replaceSubset } from "@/lib/ops/mutations";
+import { operationsTabForRequest } from "@/lib/ops/operations-kinds";
+import { DQ_CATEGORY_OPTIONS, dqCategoryTabForRequestType } from "@/lib/ops/quality";
 import { normalizeRequests, type NormalizeResult } from "@/lib/ops/normalize";
 import { OPS_STATUSES, OPS_STATUS_LABELS, OPS_TEAM_LABELS, type OpsTeam } from "@/lib/ops/types";
 import { parseSheetFile } from "@/lib/sheets/parse-sheet";
@@ -24,11 +26,24 @@ function typeBreakdown(result: Extract<NormalizeResult, { ok: true }>, team: Ops
       " · ",
     );
   }
-  const mergeCount = result.requests.filter((request) => request.isMergeRequest).length;
-  const issueCount = result.requests.length - mergeCount;
-  return `${mergeCount} merge ${mergeCount === 1 ? "request" : "requests"} · ${issueCount} ${
-    issueCount === 1 ? "issue" : "issues"
-  }`;
+  if (team === "data_quality") {
+    const counts = Object.fromEntries(DQ_CATEGORY_OPTIONS.map((option) => [option.value, 0])) as Record<
+      string,
+      number
+    >;
+    for (const request of result.requests) {
+      counts[dqCategoryTabForRequestType(request.requestType)] += 1;
+    }
+    return DQ_CATEGORY_OPTIONS.map((option) => `${counts[option.value]} ${option.label.toLowerCase()}`).join(
+      " · ",
+    );
+  }
+  const deployments = result.requests.filter((request) => operationsTabForRequest(request) === "merge").length;
+  const adhoc = result.requests.filter((request) => operationsTabForRequest(request) === "adhoc").length;
+  const issues = result.requests.length - deployments - adhoc;
+  return `${deployments} ${deployments === 1 ? "deployment" : "deployments"} · ${issues} ${
+    issues === 1 ? "issue" : "issues"
+  } · ${adhoc} adhoc`;
 }
 
 function UploadReview({
@@ -86,6 +101,12 @@ function UploadReview({
   // The database replaces a manual item whose Interaction ID appears in the file.
   const fileIds = new Set(result.requests.map((request) => request.interactionId));
   const collisions = [...manualInteractionIds].filter((id) => fileIds.has(id)).length;
+  const subset = replaceSubset(team, result.requests);
+  const replaceScope = subset === "adhoc"
+    ? "imported Adhoc requests. Deployments and Issues stay as they are."
+    : subset === "standard"
+      ? "imported Deployments and Issues. Adhoc requests stay as they are."
+      : `all imported ${teamLabel} requests.`;
   return (
     <>
       <p className="ops-upload-summary">
@@ -93,12 +114,12 @@ function UploadReview({
       </p>
       {collisions > 0 ? (
         <p>
-          Replacing will update all imported {teamLabel} requests. {collisions} manually added{" "}
+          Replacing will update {replaceScope} {collisions} manually added{" "}
           {collisions === 1 ? "item" : "items"} with the same Interaction ID will be replaced by the
           file&apos;s rows.
         </p>
       ) : (
-        <p>Replacing will update all imported {teamLabel} requests. Manually added items are kept.</p>
+        <p>Replacing will update {replaceScope} Manually added items are kept.</p>
       )}
       {saveError ? (
         <div className="mutation-notice" role="alert">

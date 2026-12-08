@@ -1,5 +1,6 @@
 import { normalizeHeader, type RawSheet } from "@/lib/sheets/parse-sheet";
-import { isMergeRequestType, readCategory, readRequestType } from "./svc-options";
+import { isDeploymentRequestType } from "./operations-kinds";
+import { readCategory, readRequestType } from "./svc-options";
 import { isOpsStatus, type OpsRequest, type OpsTeam } from "./types";
 
 export const REQUIRED_COLUMNS = [
@@ -14,7 +15,17 @@ export const REQUIRED_COLUMNS = [
 ] as const;
 
 /** Older exports carry Title, Requestor Name, and Closure Comments. Current exports carry Svc Options and debt (department). */
-export const OPTIONAL_COLUMNS = ["Title", "Closure Comments", "Svc Options", "Requestor Name", "Debt"] as const;
+export const OPTIONAL_COLUMNS = [
+  "Title",
+  "Closure Comments",
+  "Svc Options",
+  "Requestor Name",
+  "Debt",
+  "Requestor Name Dept Name",
+] as const;
+
+/** Adhoc exports use Title instead of Request Title and have no assignee or description column. */
+const ADHOC_OPTIONAL_REQUIRED = ["Request Title", "Description", "Assigned To"] as const;
 
 export interface RowError {
   rowNumber: number;
@@ -42,10 +53,21 @@ export function parseSheetDate(value: string): string | null {
   return date.toISOString().slice(0, 19);
 }
 
+function hasHeader(sheet: RawSheet, column: string) {
+  return sheet.headers.includes(normalizeHeader(column));
+}
+
 export function normalizeRequests(sheet: RawSheet, team: OpsTeam = "operations"): NormalizeResult {
-  const missingHeaders = REQUIRED_COLUMNS.filter(
-    (column) => !sheet.headers.includes(normalizeHeader(column)),
-  );
+  const adhocTemplate = team === "operations"
+    && hasHeader(sheet, "Title")
+    && !hasHeader(sheet, "Request Title");
+  const required = adhocTemplate
+    ? REQUIRED_COLUMNS.filter(
+      (column) => !(ADHOC_OPTIONAL_REQUIRED as readonly string[]).includes(column),
+    )
+    : REQUIRED_COLUMNS;
+  const missingHeaders: string[] = required.filter((column) => !hasHeader(sheet, column));
+  if (adhocTemplate && !hasHeader(sheet, "Title")) missingHeaders.push("Title");
   if (missingHeaders.length) return { ok: false, missingHeaders, errors: [] };
 
   const errors: RowError[] = [];
@@ -105,11 +127,16 @@ export function normalizeRequests(sheet: RawSheet, team: OpsTeam = "operations")
     }
 
     const requestorName = value("Requestor Name");
-    const department = value("Debt");
+    const department = value("Debt") || value("Requestor Name Dept Name");
     const assignedTo = value("Assigned To");
     const svcOptions = value("Svc Options");
-    // Operations uses RequestType (Merge Request → merge tab). Data Analytics uses Category.
-    const requestType = analytics ? readCategory(svcOptions) : readRequestType(svcOptions);
+    const title = value("Title");
+    // Operations uses RequestType. Data Analytics uses Category. Adhoc sheets have no form.
+    const requestType = adhocTemplate
+      ? "Adhoc"
+      : analytics
+        ? readCategory(svcOptions)
+        : readRequestType(svcOptions);
     requests.push({
       id: "",
       team,
@@ -117,8 +144,8 @@ export function normalizeRequests(sheet: RawSheet, team: OpsTeam = "operations")
       interactionId,
       status,
       assignmentTime,
-      title: value("Title"),
-      requestTitle: value("Request Title"),
+      title,
+      requestTitle: value("Request Title") || title,
       description: value("Description"),
       requestorName,
       requestorKey: requestorName.toLowerCase(),
@@ -130,7 +157,7 @@ export function normalizeRequests(sheet: RawSheet, team: OpsTeam = "operations")
       assignedTo,
       assignedToKey: assignedTo.toLowerCase(),
       requestType,
-      isMergeRequest: analytics ? false : isMergeRequestType(requestType),
+      isMergeRequest: team === "operations" && isDeploymentRequestType(requestType),
     });
   }
 

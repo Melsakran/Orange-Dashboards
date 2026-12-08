@@ -9,6 +9,13 @@ import {
   requestTypeForDaTab,
   type DaCategoryTab,
 } from "@/lib/ops/categories";
+import { operationsTabForRequest } from "@/lib/ops/operations-kinds";
+import {
+  DQ_CATEGORY_OPTIONS,
+  dqCategoryTabForRequestType,
+  requestTypeForDqTab,
+  type DqCategoryTab,
+} from "@/lib/ops/quality";
 import {
   defaultTabForTeam,
   isOperationsTab,
@@ -32,9 +39,14 @@ import { RequestsPanel } from "./requests-panel";
 export type { OpsRequestsTab } from "@/lib/ops/request-tabs";
 
 const OPS_TAB_OPTIONS: ReadonlyArray<{ value: OpsOperationsTab; label: string }> = [
-  { value: "merge", label: "Merge Requests" },
+  { value: "merge", label: "Deployments" },
   { value: "issues", label: "Issues" },
+  { value: "adhoc", label: "Adhoc" },
 ];
+
+const DQ_TAB_OPTIONS: ReadonlyArray<{ value: DqCategoryTab; label: string }> = DQ_CATEGORY_OPTIONS.map(
+  (option) => ({ value: option.value, label: option.label }),
+);
 
 const DA_TAB_OPTIONS: ReadonlyArray<{ value: DaCategoryTab; label: string }> = DA_CATEGORY_OPTIONS.map(
   (option) => ({ value: option.value, label: option.label }),
@@ -56,12 +68,30 @@ function tabCopy(tab: OpsRequestsTab, team: OpsTeam) {
       requestType: requestTypeForDaTab(option.value),
     };
   }
+  if (team === "data_quality") {
+    const option = DQ_CATEGORY_OPTIONS.find((entry) => entry.value === tab) ?? DQ_CATEGORY_OPTIONS[0];
+    const noun = option.label.toLowerCase();
+    return {
+      kind: "issue" as ManualItemKind,
+      noun: `${noun} requests`,
+      addLabel: `Add ${noun}`,
+      requestType: requestTypeForDqTab(option.value),
+    };
+  }
   if (tab === "merge") {
     return {
       kind: "merge" as ManualItemKind,
-      noun: "merge requests",
-      addLabel: "Add merge request",
+      noun: "deployments",
+      addLabel: "Add deployment",
       requestType: "Merge Request",
+    };
+  }
+  if (tab === "adhoc") {
+    return {
+      kind: "adhoc" as ManualItemKind,
+      noun: "adhoc requests",
+      addLabel: "Add adhoc request",
+      requestType: "Adhoc",
     };
   }
   return {
@@ -112,8 +142,16 @@ export function OpsRequestsView({
         (request) => daCategoryTabForRequestType(request.requestType) === category,
       );
     }
+    if (team === "data_quality") {
+      const category = isOperationsTab(tab) || !DQ_CATEGORY_OPTIONS.some((option) => option.value === tab)
+        ? "investigate"
+        : tab;
+      return teamRequests.filter(
+        (request) => dqCategoryTabForRequestType(request.requestType) === category,
+      );
+    }
     const opsTab = isOperationsTab(tab) ? tab : "merge";
-    return teamRequests.filter((request) => request.isMergeRequest === (opsTab === "merge"));
+    return teamRequests.filter((request) => operationsTabForRequest(request) === opsTab);
   }, [teamRequests, tab, team]);
   const manualInteractionIds = useMemo(
     () =>
@@ -130,7 +168,9 @@ export function OpsRequestsView({
   const copy = tabCopy(tab, team);
   const teamLabel = OPS_TEAM_LABELS[team];
   const analytics = team === "data_analytics";
+  const quality = team === "data_quality";
   const categoryTab = isOperationsTab(tab) ? "new-dashboard" : tab;
+  const qualityTab = DQ_CATEGORY_OPTIONS.some((option) => option.value === tab) ? tab : "investigate";
 
   function syncUrl(update: (params: URLSearchParams) => void) {
     const url = new URL(window.location.href);
@@ -211,6 +251,13 @@ export function OpsRequestsView({
                   label="Category"
                   options={DA_TAB_OPTIONS}
                   value={categoryTab}
+                  onChange={changeTab}
+                />
+              ) : quality ? (
+                <SegmentedToggle
+                  label="Request category"
+                  options={DQ_TAB_OPTIONS}
+                  value={qualityTab}
                   onChange={changeTab}
                 />
               ) : (

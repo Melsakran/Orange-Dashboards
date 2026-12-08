@@ -32,6 +32,7 @@ const dataset: OpsDataset = {
       rowCount: 5,
     },
     data_analytics: null,
+    data_quality: null,
   },
 };
 
@@ -99,7 +100,7 @@ function visibleIds() {
 }
 
 describe("OpsRequestsView", () => {
-  it("shows the toolbar, upload summary, and the Merge Requests tab by default", () => {
+  it("shows the toolbar, upload summary, and the Deployments tab by default", () => {
     render(<OpsRequestsView dataset={dataset} isAdmin={false} toolbar={<span>View toggle</span>} />);
 
     expect(screen.getByText("View toggle")).toBeInTheDocument();
@@ -110,11 +111,11 @@ describe("OpsRequestsView", () => {
     expect(within(team).getByRole("button", { name: "Operations" })).toHaveAttribute("aria-pressed", "true");
 
     const tabs = screen.getByRole("group", { name: "Request category" });
-    expect(within(tabs).getByRole("button", { name: "Merge Requests" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(tabs).getByRole("button", { name: "Deployments" })).toHaveAttribute("aria-pressed", "true");
     expect(within(tabs).getByRole("button", { name: "Issues" })).toHaveAttribute("aria-pressed", "false");
 
     const overview = screen.getByRole("region", { name: "Ops request overview" });
-    expect(within(overview).getByText("Total merge requests").nextSibling).toHaveTextContent("2");
+    expect(within(overview).getByText("Total deployments").nextSibling).toHaveTextContent("2");
     expect(within(overview).getByRole("button", { name: /^Open/ })).toHaveTextContent("1");
     expect(within(overview).getByRole("button", { name: /^Pending/ })).toHaveTextContent("0");
     expect(within(overview).getByRole("button", { name: /^In Progress/ })).toHaveTextContent("0");
@@ -156,7 +157,7 @@ describe("OpsRequestsView", () => {
     expect(screen.getByRole("region", { name: "Closure codes" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "By department" })).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Merge Requests" }));
+    await user.click(screen.getByRole("button", { name: "Deployments" }));
     expect(window.location.search).toBe("?view=requests");
     expect(screen.getByRole("region", { name: "Ops request overview" })).toBeInTheDocument();
   });
@@ -222,7 +223,7 @@ describe("OpsRequestsView", () => {
     rerender(<OpsRequestsView dataset={emptyOpsDataset()} isAdmin={false} />);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByText("No data uploaded yet for Operations")).toBeInTheDocument();
-    expect(screen.getByText("No merge requests for Operations yet.")).toBeInTheDocument();
+    expect(screen.getByText("No deployments for Operations yet.")).toBeInTheDocument();
     expect(screen.queryByText("Couldn't load the latest data")).not.toBeInTheDocument();
   });
 
@@ -288,7 +289,7 @@ describe("OpsRequestsView", () => {
       await user.click(team("Operations"));
       expect(window.location.search).toBe("?view=requests");
       expect(visibleIds()).toEqual(["MR-M1", "SD1002"]);
-      expect(screen.getByRole("button", { name: "Merge Requests" })).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByRole("button", { name: "Deployments" })).toHaveAttribute("aria-pressed", "true");
     });
 
     it("opens straight on Data Analytics from initialTeam", () => {

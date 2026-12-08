@@ -118,17 +118,17 @@ describe("admin-only controls", () => {
   it("shows the Add buttons only to admins", async () => {
     const user = userEvent.setup();
     const { unmount } = renderView(false);
-    expect(screen.queryByRole("button", { name: "Add merge request" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add deployment" })).not.toBeInTheDocument();
     await openIssuesTab(user);
     expect(screen.queryByRole("button", { name: "Add issue" })).not.toBeInTheDocument();
     unmount();
 
     renderView(true);
-    expect(screen.getByRole("button", { name: "Add merge request" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add deployment" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Add issue" })).not.toBeInTheDocument();
     await openIssuesTab(user);
     expect(screen.getByRole("button", { name: "Add issue" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Add merge request" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add deployment" })).not.toBeInTheDocument();
   });
 
   it("shows Edit/Delete only for manual items, to admins", async () => {
@@ -169,13 +169,13 @@ describe("admin-only controls", () => {
   });
 });
 
-describe("Add merge request", () => {
+describe("Add deployment", () => {
   it("saves the form payload and refreshes the page data", async () => {
     const user = userEvent.setup();
     renderView();
-    await user.click(screen.getByRole("button", { name: "Add merge request" }));
+    await user.click(screen.getByRole("button", { name: "Add deployment" }));
 
-    const dialog = await screen.findByRole("dialog", { name: "Add merge request" });
+    const dialog = await screen.findByRole("dialog", { name: "Add deployment" });
     expect(within(dialog).getByText("Leave blank to generate one")).toBeInTheDocument();
     expect(within(dialog).queryByLabelText("Area")).not.toBeInTheDocument();
     expect(within(dialog).queryByLabelText("Owner")).not.toBeInTheDocument();
@@ -212,7 +212,7 @@ describe("Add merge request", () => {
   it("sends a typed Interaction ID and no close time when left empty", async () => {
     const user = userEvent.setup();
     renderView();
-    await user.click(screen.getByRole("button", { name: "Add merge request" }));
+    await user.click(screen.getByRole("button", { name: "Add deployment" }));
     await screen.findByRole("dialog");
 
     setValue("Interaction ID", "MR-77");
@@ -231,7 +231,7 @@ describe("Add merge request", () => {
   it("explains missing fields and saves nothing", async () => {
     const user = userEvent.setup();
     renderView();
-    await user.click(screen.getByRole("button", { name: "Add merge request" }));
+    await user.click(screen.getByRole("button", { name: "Add deployment" }));
     const dialog = await screen.findByRole("dialog");
 
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
@@ -244,7 +244,7 @@ describe("Add merge request", () => {
   it("rejects a close time earlier than the assignment time", async () => {
     const user = userEvent.setup();
     renderView();
-    await user.click(screen.getByRole("button", { name: "Add merge request" }));
+    await user.click(screen.getByRole("button", { name: "Add deployment" }));
     const dialog = await screen.findByRole("dialog");
 
     setValue("Title", "Merge");
@@ -260,7 +260,7 @@ describe("Add merge request", () => {
   it("requires a close time for closed items", async () => {
     const user = userEvent.setup();
     renderView();
-    await user.click(screen.getByRole("button", { name: "Add merge request" }));
+    await user.click(screen.getByRole("button", { name: "Add deployment" }));
     const dialog = await screen.findByRole("dialog");
 
     setValue("Title", "Merge");
@@ -275,7 +275,7 @@ describe("Add merge request", () => {
   it("saves no close time unless the item is closed", async () => {
     const user = userEvent.setup();
     renderView();
-    await user.click(screen.getByRole("button", { name: "Add merge request" }));
+    await user.click(screen.getByRole("button", { name: "Add deployment" }));
     const dialog = await screen.findByRole("dialog");
 
     setValue("Title", "Merge");
@@ -294,7 +294,7 @@ describe("Add merge request", () => {
     let finish: (id: string) => void = () => {};
     saveOpsManualItem.mockReturnValueOnce(new Promise<string>((resolve) => { finish = resolve; }));
     renderView();
-    await user.click(screen.getByRole("button", { name: "Add merge request" }));
+    await user.click(screen.getByRole("button", { name: "Add deployment" }));
     const dialog = await screen.findByRole("dialog");
 
     setValue("Title", "Merge");
@@ -315,7 +315,7 @@ describe("Add merge request", () => {
     const user = userEvent.setup();
     saveOpsManualItem.mockRejectedValueOnce(new Error("Saving failed: duplicate id"));
     renderView();
-    await user.click(screen.getByRole("button", { name: "Add merge request" }));
+    await user.click(screen.getByRole("button", { name: "Add deployment" }));
     const dialog = await screen.findByRole("dialog");
 
     setValue("Title", "Merge");
@@ -336,7 +336,7 @@ describe("Add merge request", () => {
     let finish: (id: string) => void = () => {};
     saveOpsManualItem.mockReturnValueOnce(new Promise<string>((resolve) => { finish = resolve; }));
     renderView();
-    await user.click(screen.getByRole("button", { name: "Add merge request" }));
+    await user.click(screen.getByRole("button", { name: "Add deployment" }));
     const dialog = await screen.findByRole("dialog");
 
     setValue("Title", "Merge");
@@ -354,7 +354,7 @@ describe("Add merge request", () => {
   it("cancels without saving", async () => {
     const user = userEvent.setup();
     renderView();
-    await user.click(screen.getByRole("button", { name: "Add merge request" }));
+    await user.click(screen.getByRole("button", { name: "Add deployment" }));
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -364,7 +364,7 @@ describe("Add merge request", () => {
 
 describe("Add form follows the current kind and team", () => {
   it.each([
-    ["Add merge request", "Add merge request", "merge", "operations", "Merge Request", false, null],
+    ["Add deployment", "Add deployment", "merge", "operations", "Merge Request", false, null],
     ["Add issue", "Add issue", "issue", "operations", "", false, "Issues"],
     ["Add new dashboard", "Add new dashboard", "issue", "data_analytics", "New dashboard", true, null],
     ["Add other", "Add other request", "issue", "data_analytics", "", true, "Other"],
@@ -412,7 +412,7 @@ describe("Edit and delete manual items", () => {
     const details = await openDetails(user, "MRG-MANUAL");
     await user.click(within(details).getByRole("button", { name: "Edit" }));
 
-    const dialog = await screen.findByRole("dialog", { name: "Edit merge request" });
+    const dialog = await screen.findByRole("dialog", { name: "Edit deployment" });
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
     expect(within(dialog).getByLabelText("Interaction ID")).toHaveValue("MRG-MANUAL");
     expect(within(dialog).getByLabelText("Title")).toHaveValue("Manual merge");
@@ -466,7 +466,7 @@ describe("Edit and delete manual items", () => {
     renderView();
     const details = await openDetails(user, "MRG-MANUAL");
     await user.click(within(details).getByRole("button", { name: "Edit" }));
-    const dialog = await screen.findByRole("dialog", { name: "Edit merge request" });
+    const dialog = await screen.findByRole("dialog", { name: "Edit deployment" });
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
 
     expect(await screen.findByRole("button", { name: "Edit" })).toBeInTheDocument();

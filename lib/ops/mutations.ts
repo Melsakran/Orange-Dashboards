@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
+import { operationsTabForRequest } from "./operations-kinds";
 import type { OpsRequest, OpsStatus, OpsTeam } from "./types";
 
 export type OpsReplaceRow = {
@@ -44,6 +45,12 @@ export function toReplaceRows(requests: OpsRequest[]): OpsReplaceRow[] {
   }));
 }
 
+/** Operations uploads replace only their sheet: Adhoc, or Deployments and Issues. Other teams replace the whole team. */
+export function replaceSubset(team: OpsTeam, requests: OpsRequest[]): "team" | "standard" | "adhoc" {
+  if (team !== "operations") return "team";
+  return requests.every((request) => operationsTabForRequest(request) === "adhoc") ? "adhoc" : "standard";
+}
+
 export async function replaceOpsRequests(
   supabase: SupabaseClient<Database>,
   team: OpsTeam,
@@ -54,6 +61,7 @@ export async function replaceOpsRequests(
     p_file_name: fileName,
     p_rows: toReplaceRows(requests),
     p_team: team,
+    p_subset: replaceSubset(team, requests),
   });
   if (error) {
     throw new Error(
@@ -70,7 +78,7 @@ export interface OpsManualItemInput {
   id?: string;
   /** The team a new item belongs to; the database keeps an existing item's team on update. */
   team: OpsTeam;
-  kind: "merge" | "issue";
+  kind: "merge" | "issue" | "adhoc";
   /** Empty lets the database generate MAN-XXXXXXXX. */
   interactionId: string;
   status: OpsStatus;

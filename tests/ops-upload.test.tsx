@@ -12,7 +12,10 @@ const fakeClient = vi.hoisted(() => ({ kind: "browser-client" }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/lib/supabase/client", () => ({ createClient: () => fakeClient }));
-vi.mock("@/lib/ops/mutations", () => ({ replaceOpsRequests }));
+vi.mock("@/lib/ops/mutations", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/ops/mutations")>(),
+  replaceOpsRequests,
+}));
 
 const sampleCsv = readFileSync(resolve(import.meta.dirname, "fixtures/ops-requests-sample.csv"));
 const mergeCsv = readFileSync(resolve(import.meta.dirname, "fixtures/ops-requests-merge-sample.csv"));
@@ -48,8 +51,8 @@ describe("Ops Requests upload", () => {
     await user.upload(chooseFile(), new File([sampleCsv], "export.csv", { type: "text/csv" }));
 
     const dialog = await screen.findByRole("dialog", { name: "export.csv" });
-    expect(dialog).toHaveTextContent("19 requests found — 0 open, 0 in progress, 0 pending, 19 closed · 0 merge requests");
-    expect(dialog).toHaveTextContent("Replacing will update all imported Operations requests. Manually added items are kept.");
+    expect(dialog).toHaveTextContent("19 requests found — 0 open, 0 in progress, 0 pending, 19 closed · 0 deployments · 19 issues · 0 adhoc");
+    expect(dialog).toHaveTextContent("Replacing will update imported Deployments and Issues. Adhoc requests stay as they are. Manually added items are kept.");
 
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -184,7 +187,7 @@ describe("Ops Requests upload", () => {
     await user.upload(chooseFile(), new File([mergeCsv], "export (22).csv", { type: "text/csv" }));
     const dialog = await screen.findByRole("dialog", { name: "export (22).csv" });
     expect(dialog).toHaveTextContent(
-      "28 requests found — 0 open, 2 in progress, 0 pending, 26 closed · 17 merge requests",
+      "28 requests found — 0 open, 2 in progress, 0 pending, 26 closed · 21 deployments · 7 issues · 0 adhoc",
     );
   });
 
@@ -241,7 +244,7 @@ describe("Ops Requests upload", () => {
       const dialog = await screen.findByRole("dialog", { name: "export.csv" });
       expect(dialog).toHaveTextContent("Upload for Operations");
       expect(dialog).toHaveTextContent(
-        "Replacing will update all imported Operations requests. Manually added items are kept.",
+        "Replacing will update imported Deployments and Issues. Adhoc requests stay as they are. Manually added items are kept.",
       );
     });
 
@@ -258,7 +261,7 @@ describe("Ops Requests upload", () => {
         "19 requests found — 0 open, 0 in progress, 0 pending, 19 closed · 0 new dashboard · 0 new report · 0 adhoc report · 19 other",
       );
       expect(dialog).toHaveTextContent(
-        "Replacing will update all imported Data Analytics requests. Manually added items are kept.",
+        "Replacing will update all imported Data Analytics requests.",
       );
 
       await user.click(within(dialog).getByRole("button", { name: "Replace data" }));

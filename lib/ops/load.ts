@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Tables } from "@/types/database";
+import { operationsTabForRequest } from "./operations-kinds";
 import {
   emptyOpsDataset,
   OPS_TEAMS,
@@ -40,7 +41,12 @@ export function mapOpsRequestRow(row: Tables<"ops_requests">): OpsRequest {
     assignedTo: row.assigned_to,
     assignedToKey: row.assigned_to_key,
     requestType: row.request_type,
-    isMergeRequest: row.is_merge_request,
+    isMergeRequest: row.team === "operations"
+      ? operationsTabForRequest({
+        requestType: row.request_type,
+        isMergeRequest: row.is_merge_request,
+      }) === "merge"
+      : false,
   };
 }
 

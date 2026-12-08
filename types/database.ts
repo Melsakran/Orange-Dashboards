@@ -960,7 +960,7 @@ export type Database = {
       };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       replace_ops_requests: {
-        Args: { p_file_name: string; p_rows: Json; p_team: string };
+        Args: { p_file_name: string; p_rows: Json; p_subset?: string; p_team: string };
         Returns: string;
       };
       save_ops_manual_item: { Args: { p_item: Json }; Returns: string };

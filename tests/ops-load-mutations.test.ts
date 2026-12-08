@@ -118,12 +118,20 @@ describe("loadOpsDataset", () => {
   it("returns an empty dataset without a Supabase client", async () => {
     expect(await loadOpsDataset(null)).toEqual(emptyOpsDataset());
     expect(emptyOpsDataset().requests).toEqual([]);
-    expect(emptyOpsDataset().uploads).toEqual({ operations: null, data_analytics: null });
+    expect(emptyOpsDataset().uploads).toEqual({
+      operations: null,
+      data_analytics: null,
+      data_quality: null,
+    });
   });
 
-  it("exposes the two teams and their labels", () => {
-    expect(OPS_TEAMS).toEqual(["operations", "data_analytics"]);
-    expect(OPS_TEAM_LABELS).toEqual({ operations: "Operations", data_analytics: "Data Analytics" });
+  it("exposes the three teams and their labels", () => {
+    expect(OPS_TEAMS).toEqual(["operations", "data_analytics", "data_quality"]);
+    expect(OPS_TEAM_LABELS).toEqual({
+      operations: "Operations",
+      data_analytics: "Data Analytics",
+      data_quality: "Data Quality",
+    });
   });
 
   it("pages through every request, maps team, and loads the latest upload per team", async () => {
@@ -161,7 +169,9 @@ describe("loadOpsDataset", () => {
     expect(uploadQueries.map((query) => query.eq)).toEqual([
       [["team", "operations"]],
       [["team", "data_analytics"]],
+      [["team", "data_quality"]],
     ]);
+    expect(dataset.uploads.data_quality).toBeNull();
     for (const query of uploadQueries) {
       expect(query.order).toEqual([["uploaded_at", false]]);
       expect(query.limit).toEqual([1]);
@@ -219,7 +229,7 @@ describe("mapOpsRequestRow", () => {
       assignedTo: "helghandour",
       assignedToKey: "helghandour",
       requestType: "Merge Request",
-      isMergeRequest: true,
+      isMergeRequest: false,
     });
   });
 });
@@ -240,6 +250,7 @@ describe("replaceOpsRequests", () => {
       p_file_name: "export.csv",
       p_rows: toReplaceRows([request]),
       p_team: "data_analytics",
+      p_subset: "team",
     });
     expect(toReplaceRows([request])[0]).toEqual({
       interaction_id: "SD7",
@@ -278,16 +289,18 @@ describe("replaceOpsRequests", () => {
 });
 
 describe("team URL parameter", () => {
-  it("maps analytics to Data Analytics and everything else to Operations", () => {
+  it("maps analytics and quality, and leaves unknown values on Operations", () => {
     expect(opsTeamFromParam("analytics")).toBe("data_analytics");
+    expect(opsTeamFromParam("quality")).toBe("data_quality");
     expect(opsTeamFromParam(undefined)).toBe("operations");
     expect(opsTeamFromParam("operations")).toBe("operations");
     expect(opsTeamFromParam("nonsense")).toBe("operations");
-    expect(opsTeamFromParam(["analytics"])).toBe("operations");
+    expect(opsTeamFromParam(["analytics"])).toBe("data_analytics");
   });
 
   it("leaves Operations out of the URL", () => {
     expect(opsTeamToParam("data_analytics")).toBe("analytics");
+    expect(opsTeamToParam("data_quality")).toBe("quality");
     expect(opsTeamToParam("operations")).toBeNull();
   });
 });

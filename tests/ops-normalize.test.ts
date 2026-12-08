@@ -90,7 +90,7 @@ describe("normalizeRequests", () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.requests).toHaveLength(28);
-    expect(result.requests.filter((request) => request.isMergeRequest)).toHaveLength(17);
+    expect(result.requests.filter((request) => request.isMergeRequest)).toHaveLength(21);
     const types = new Map<string, number>();
     result.requests.forEach((request) => types.set(request.requestType, (types.get(request.requestType) ?? 0) + 1));
     expect(Object.fromEntries(types)).toEqual({
@@ -113,14 +113,16 @@ describe("normalizeRequests", () => {
     });
   });
 
-  it("flags only the Merge Request type and keeps the other type names", () => {
+  it("maps operations request types onto deployments and issues", () => {
     const form = (type: string) =>
       `<form><select help="&lt;p>Request Type&lt;/p> " id="RequestType" label="&lt;p>Request Type&lt;/p>">${type}<option id="0">Merge Request</option></select></form>`;
     const result = normalizeRequests(sheetOf(
       [
         { ...validRow, "Interaction ID": "SD1", "Svc Options": form("Merge Request") },
         { ...validRow, "Interaction ID": "SD2", "Svc Options": form("Report Recovery") },
-        { ...validRow, "Interaction ID": "SD3", "Svc Options": "" },
+        { ...validRow, "Interaction ID": "SD3", "Svc Options": form("[CVM] Static List") },
+        { ...validRow, "Interaction ID": "SD4", "Svc Options": form("CVM Plan Issue") },
+        { ...validRow, "Interaction ID": "SD5", "Svc Options": "" },
       ],
       [...REQUIRED_COLUMNS, "Svc Options"],
     ));
@@ -129,6 +131,8 @@ describe("normalizeRequests", () => {
     expect(result.requests.map((request) => [request.requestType, request.isMergeRequest])).toEqual([
       ["Merge Request", true],
       ["Report Recovery", false],
+      ["[CVM] Static List", true],
+      ["CVM Plan Issue", false],
       ["", false],
     ]);
   });
@@ -156,6 +160,43 @@ describe("normalizeRequests", () => {
       ["data_analytics", "Adhoc report", false],
       ["data_analytics", "", false],
     ]);
+  });
+
+  it("reads the Adhoc export as closed adhoc requests", () => {
+    const columns = [
+      "Interaction ID",
+      "Status",
+      "Assignment Time",
+      "Close Date",
+      "Title",
+      "Closure Code",
+      "Closure Comments",
+      "Requestor Name",
+      "Requestor Name Dept Name",
+    ] as const;
+    const result = normalizeRequests(sheetOf([
+      {
+        "Interaction ID": "SD1306359",
+        Status: "Closed",
+        "Assignment Time": "11/2/2026 9:00",
+        "Close Date": "11/4/2026 12:53",
+        Title: "Create Report",
+        "Closure Code": "Successful",
+        "Closure Comments": "report sent",
+        "Requestor Name": "andrewsamir",
+        "Requestor Name Dept Name": "Customer Care",
+      },
+    ], columns));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.requests[0]).toMatchObject({
+      requestTitle: "Create Report",
+      requestType: "Adhoc",
+      isMergeRequest: false,
+      department: "Customer Care",
+      departmentKey: "customer care",
+      assignedTo: "",
+    });
   });
 
   it("maps the debt column to department and does not require a requestor", () => {

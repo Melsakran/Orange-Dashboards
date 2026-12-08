@@ -141,6 +141,7 @@ describe("ops requests database", () => {
     await db.exec(read("supabase/migrations/0042_ops_teams.sql"));
     await db.exec(read("supabase/migrations/0043_ops_manual_request_type.sql"));
     await db.exec(read("supabase/migrations/0045_ops_department.sql"));
+    await db.exec(read("supabase/migrations/0047_ops_data_quality_and_adhoc.sql"));
     await db.exec(`
       insert into auth.users (id) values ('${ADMIN_ID}'), ('${USER_ID}');
       insert into public.admin_users (auth_user_id, email, display_name)
@@ -515,6 +516,40 @@ describe("ops requests database", () => {
     await rpc(db, "save_ops_manual_item", manualItem({ id, request_type: "Adhoc report", request_title: "Kept" }));
     expect(await db.query("select request_type from public.ops_requests where id = $1", [id])).toMatchObject({
       rows: [{ request_type: "Adhoc report" }],
+    });
+  });
+
+  it("replaces Adhoc and the deployment sheet independently", async () => {
+    await setIdentity(db, "authenticated", ADMIN_ID);
+    await db.query(
+      "select public.replace_ops_requests($1, $2::jsonb, $3, $4)",
+      ["ops.csv", JSON.stringify([row("SD-DEP", { request_type: "Merge Request", is_merge_request: true })]), "operations", "standard"],
+    );
+    await db.query(
+      "select public.replace_ops_requests($1, $2::jsonb, $3, $4)",
+      ["adhoc.csv", JSON.stringify([row("SD-AD", { request_type: "Adhoc", is_merge_request: false, request_title: "Create Report" })]), "operations", "adhoc"],
+    );
+    await db.query(
+      "select public.replace_ops_requests($1, $2::jsonb, $3, $4)",
+      ["ops2.csv", JSON.stringify([row("SD-ISSUE", { request_type: "Report Recovery", is_merge_request: false })]), "operations", "standard"],
+    );
+    const kept = await db.query<{ interaction_id: string; request_type: string }>(
+      `select interaction_id, request_type from public.ops_requests
+        where interaction_id in ('SD-DEP', 'SD-AD', 'SD-ISSUE')
+        order by interaction_id`,
+    );
+    expect(kept.rows).toEqual([
+      { interaction_id: "SD-AD", request_type: "Adhoc" },
+      { interaction_id: "SD-ISSUE", request_type: "Report Recovery" },
+    ]);
+
+    const quality = await rpc<string>(db, "save_ops_manual_item", manualItem({
+      team: "data_quality",
+      request_type: "NTRA",
+      interaction_id: "DQ-1",
+    }));
+    expect(await db.query("select team, request_type from public.ops_requests where id = $1", [quality])).toMatchObject({
+      rows: [{ team: "data_quality", request_type: "NTRA" }],
     });
   });
 

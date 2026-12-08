@@ -69,7 +69,13 @@ export function useRequestAdmin({
   if (mode === "edit") {
     dialog = (
       <ManualItemForm
-        kind={request.isMergeRequest ? "merge" : "issue"}
+        kind={
+          request.team === "operations" && request.requestType.trim().toLowerCase() === "adhoc"
+            ? "adhoc"
+            : request.isMergeRequest
+              ? "merge"
+              : "issue"
+        }
         team={request.team}
         requestType={request.requestType}
         item={request}

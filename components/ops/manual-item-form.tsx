@@ -14,7 +14,7 @@ import {
 } from "@/lib/ops/types";
 import { createClient } from "@/lib/supabase/client";
 
-export type ManualItemKind = "merge" | "issue";
+export type ManualItemKind = "merge" | "issue" | "adhoc";
 
 type FieldErrors = Partial<Record<"title" | "assignmentTime" | "closeDate", string>>;
 
@@ -72,13 +72,15 @@ export function ManualItemForm({
     requestType ??
     (kind === "merge" ? "Merge Request" : "");
   const headingNoun =
-    itemTeam === "data_analytics"
+    itemTeam === "data_analytics" || itemTeam === "data_quality"
       ? resolvedRequestType
         ? resolvedRequestType.toLowerCase()
         : "other request"
-      : isIssue
-        ? "issue"
-        : "merge request";
+      : kind === "adhoc"
+        ? "adhoc request"
+        : isIssue
+          ? "issue"
+          : "deployment";
   const heading = `${item ? "Edit" : "Add"} ${headingNoun}`;
 
   function validate(): FieldErrors {
