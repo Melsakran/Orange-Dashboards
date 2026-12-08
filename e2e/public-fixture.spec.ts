@@ -47,10 +47,6 @@ test.describe("public fixture workspace", () => {
       "Data Lake Operations",
     );
 
-    await page.getByRole("combobox", { name: "Workspace" }).selectOption("digital");
-    await expect(page).toHaveURL(/\/digital$/);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Digital");
-
     await page.getByRole("combobox", { name: "Workspace" }).selectOption("data-lake");
     await expect(page).toHaveURL(/\/data-lake$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Data Lake and AI");
@@ -70,7 +66,6 @@ test.describe("public fixture workspace", () => {
       "Infrastructure / Dev Ops",
       "PE Operations",
       "Data Lake Operations",
-      "Digital",
       "Data Lake and AI",
       "Reports and Insights",
     ]);
@@ -78,7 +73,11 @@ test.describe("public fixture workspace", () => {
     expect(optionLabels).not.toContain("PE Development Jira");
     expect(optionLabels).not.toContain("PE Operations Jira");
     expect(optionLabels).not.toContain("Data Lake Operations Jira");
+    expect(optionLabels).not.toContain("Digital");
     await expectAccessible(page);
+
+    const hidden = await page.goto("/digital");
+    expect(hidden?.status()).toBe(404);
   });
 
   test("uses a light responsive layout without emoji controls", async ({ page }) => {

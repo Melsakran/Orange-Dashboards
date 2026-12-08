@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
-import { getWorkspace, workspaces } from "@/data/workspaces";
+import { getWorkspace, isWorkspaceHidden, visibleWorkspaces } from "@/data/workspaces";
 import { loadDashboard } from "@/lib/data/dashboard";
 import {
   getAdminStatus,
@@ -31,7 +31,7 @@ interface WorkspacePageProps {
 export const dynamic = "force-dynamic";
 
 export function generateStaticParams() {
-  return workspaces.map((workspace) => ({ workspaceSlug: workspace.slug }));
+  return visibleWorkspaces().map((workspace) => ({ workspaceSlug: workspace.slug }));
 }
 
 export async function generateMetadata({ params }: WorkspacePageProps): Promise<Metadata> {
@@ -66,6 +66,7 @@ async function loadDailyReport(requestedDate: string | null, isAdmin: boolean) {
 
 export default async function WorkspacePage({ params, searchParams }: WorkspacePageProps) {
   const { workspaceSlug } = await params;
+  if (isWorkspaceHidden(workspaceSlug)) notFound();
   const { view, date, tab, team } = await searchParams;
   const result = await resolveInitialDashboard(workspaceSlug, {
     envConfigured: hasSupabasePublicEnv(),

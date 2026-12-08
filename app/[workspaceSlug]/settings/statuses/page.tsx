@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { isWorkspaceHidden } from "@/data/workspaces";
 import { StatusManager } from "@/components/admin/statuses/status-manager";
 import { getAdminStatus } from "@/lib/data/initial-dashboard";
 import { loadDashboard } from "@/lib/data/dashboard";
@@ -15,6 +16,7 @@ export default async function StatusSettingsPage({
   params: Promise<{ workspaceSlug: string }>;
 }) {
   const { workspaceSlug } = await params;
+  if (isWorkspaceHidden(workspaceSlug)) notFound();
   const workspacePath = `/${encodeURIComponent(workspaceSlug)}`;
   const settingsPath = `${workspacePath}/settings/statuses`;
 

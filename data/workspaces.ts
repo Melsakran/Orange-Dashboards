@@ -164,6 +164,17 @@ export const workspaces: Workspace[] = [
   },
 ];
 
+/** Workspaces kept in the database but omitted from navigation. */
+export const hiddenWorkspaceSlugs = ["digital"] as const;
+
+export function isWorkspaceHidden(slug: string) {
+  return (hiddenWorkspaceSlugs as readonly string[]).includes(slug);
+}
+
+export function visibleWorkspaces() {
+  return workspaces.filter((workspace) => !isWorkspaceHidden(workspace.slug));
+}
+
 export function getWorkspace(slug: string): Workspace | undefined {
   return workspaces.find((workspace) => workspace.slug === slug);
 }

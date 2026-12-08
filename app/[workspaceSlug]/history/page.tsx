@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { isWorkspaceHidden } from "@/data/workspaces";
 import { HistoryFilters } from "@/components/history/history-filters";
 import { HistoryList } from "@/components/history/history-list";
 import { HistoryPagination } from "@/components/history/history-pagination";
@@ -27,6 +28,7 @@ export default async function HistoryPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { workspaceSlug } = await params;
+  if (isWorkspaceHidden(workspaceSlug)) notFound();
   const workspacePath = `/${encodeURIComponent(workspaceSlug)}`;
   const historyPath = `${workspacePath}/history`;
   const envConfigured = hasSupabasePublicEnv();
