@@ -8,10 +8,17 @@ import {
   txProvChartData,
   upsellingChartData,
 } from "@/lib/pe-daily/chart-data";
-import { formatCount, formatReportDate, splitLargePromos } from "@/lib/pe-daily/format";
+import {
+  formatCount,
+  formatReportDate,
+  hasCountDiscrepancy,
+  sortByHighestCount,
+  splitLargePromos,
+} from "@/lib/pe-daily/format";
 import { SECTIONS } from "@/lib/pe-daily/sections";
 import type {
   ChartKey,
+  ManualRow,
   PeDailyReport,
   PromoCounts,
   SectionKey,
@@ -39,6 +46,28 @@ const UPSELLING_COLUMNS: Column<UpsellingDay>[] = [
 
 const CHANNEL_LABELS = { offline: "Offline", online: "Online" } as const;
 
+function promoCounts(row: PromoCounts): Array<number | null> {
+  return [row.lastWeek, row.dayBefore, row.yesterday];
+}
+
+function manualCount(row: ManualRow, key: string): number | null {
+  return typeof row[key] === "number" ? row[key] : null;
+}
+
+function txProvCounts(row: ManualRow): Array<number | null> {
+  return [manualCount(row, "last_week"), manualCount(row, "day_before"), manualCount(row, "yesterday")];
+}
+
+const DISCREPANCY_NOTE = "Counts differ by 1,000,000 or more";
+
+function discrepancyClass(counts: Array<number | null | undefined>): string | undefined {
+  return hasCountDiscrepancy(counts) ? "pe-daily-discrepancy" : undefined;
+}
+
+function discrepancyTitle(counts: Array<number | null | undefined>): string | undefined {
+  return hasCountDiscrepancy(counts) ? DISCREPANCY_NOTE : undefined;
+}
+
 function SmsTable({ rows }: { rows: SmsCounts[] }) {
   const groups = groupSms(rows);
   if (!groups.length) return <p className="pe-daily-empty">No entries</p>;
@@ -59,13 +88,16 @@ function SmsTable({ rows }: { rows: SmsCounts[] }) {
           {groups.flatMap((group, index) =>
             (["offline", "online"] as const).map((channel, channelIndex) => {
               const counts = group[channel];
+              const values = counts ? [counts.lastWeek, counts.dayBefore, counts.yesterday] : [];
               return (
                 <tr
                   key={`${group.promo}-${channel}`}
                   className={[
                     channelIndex === 0 ? "pe-daily-group-start" : "",
                     index % 2 === 1 ? "pe-daily-group-odd" : "",
+                    discrepancyClass(values),
                   ].filter(Boolean).join(" ") || undefined}
+                  title={discrepancyTitle(values)}
                 >
                   {channelIndex === 0 ? (
                     <>
@@ -100,12 +132,16 @@ export function ReportSections({
 }) {
   const [hideLarge, setHideLarge] = useState(true);
   const show = (key: ChartKey) => visibleCharts.includes(key);
-  const { visible, hiddenCount } = splitLargePromos(report.promos, hideLarge);
+  const promos = sortByHighestCount(report.promos, promoCounts);
+  const txProv = sortByHighestCount(report.manual.tx_prov, txProvCounts);
+  const { visible, hiddenCount } = splitLargePromos(promos, hideLarge);
   const manual = (key: SectionKey, chart?: ReactNode) => (
     <ManualSection
       key={`${key}-${report.reportDate}`}
       section={SECTIONS[key]}
-      rows={report.manual[key]}
+      rows={key === "tx_prov" ? txProv : report.manual[key]}
+      rowClassName={key === "tx_prov" ? (row) => discrepancyClass(txProvCounts(row)) : undefined}
+      rowTitle={key === "tx_prov" ? (row) => discrepancyTitle(txProvCounts(row)) : undefined}
       reportDate={report.reportDate}
       isAdmin={isAdmin}
       onSaved={onSaved}
@@ -121,7 +157,7 @@ export function ReportSections({
         show("tx_prov") && report.manual.tx_prov.length ? (
           <PromoBarChart
             label="Promos – TX_PROV chart"
-            data={txProvChartData(report.manual.tx_prov)}
+            data={txProvChartData(txProv)}
             series={PERIOD_SERIES}
           />
         ) : null,
@@ -131,8 +167,10 @@ export function ReportSections({
         <DataTable
           label="Promos – H_DYNAMIC"
           columns={PROMO_COLUMNS}
-          rows={report.promos}
+          rows={promos}
           rowKey={(row) => row.promo}
+          rowClassName={(row) => discrepancyClass(promoCounts(row))}
+          rowTitle={(row) => discrepancyTitle(promoCounts(row))}
         />
         {show("h_dynamic") ? (
           <>
@@ -147,11 +185,11 @@ export function ReportSections({
               </label>
               <p className="pe-daily-chart-note">
                 {hiddenCount
-                  ? `Showing ${visible.length} of ${report.promos.length} promos · ${hiddenCount} over 1M hidden`
-                  : `Showing all ${report.promos.length} promos`}
+                  ? `Showing ${visible.length} of ${promos.length} promos · ${hiddenCount} over 1M hidden`
+                  : `Showing all ${promos.length} promos`}
               </p>
             </div>
-            {visible.length || !report.promos.length ? (
+            {visible.length || !promos.length ? (
               <PromoBarChart
                 label="Promos – H_DYNAMIC chart"
                 data={promoChartData(visible)}

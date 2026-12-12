@@ -3,6 +3,9 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 
 export const LARGE_PROMO_THRESHOLD = 1_000_000;
 
+/** A row is flagged when its counts differ by at least this much. */
+export const DISCREPANCY_THRESHOLD = 1_000_000;
+
 const countFormatter = new Intl.NumberFormat("en-US");
 const compactFormatter = new Intl.NumberFormat("en-US", {
   notation: "compact",
@@ -37,6 +40,26 @@ export function formatReportDate(iso: string): string {
 export function formatDayLabel(iso: string): string {
   const { month, day } = dateParts(iso);
   return `${day} ${MONTHS[month - 1]}`;
+}
+
+export function countMagnitude(counts: Array<number | null | undefined>): number {
+  return counts.reduce<number>((highest, value) => Math.max(highest, value ?? 0), 0);
+}
+
+export function hasCountDiscrepancy(
+  counts: Array<number | null | undefined>,
+  threshold = DISCREPANCY_THRESHOLD,
+): boolean {
+  const present = counts.filter((value): value is number => typeof value === "number");
+  if (present.length < 2) return false;
+  return Math.max(...present) - Math.min(...present) >= threshold;
+}
+
+export function sortByHighestCount<T>(
+  rows: readonly T[],
+  countsOf: (row: T) => Array<number | null | undefined>,
+): T[] {
+  return [...rows].sort((left, right) => countMagnitude(countsOf(right)) - countMagnitude(countsOf(left)));
 }
 
 export function splitLargePromos<T extends { yesterday: number | null }>(

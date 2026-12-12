@@ -23,6 +23,8 @@ export interface ManualSectionProps {
   isAdmin: boolean;
   onSaved: () => void;
   children?: ReactNode;
+  rowClassName?: (row: ManualRow) => string | undefined;
+  rowTitle?: (row: ManualRow) => string | undefined;
 }
 
 export function manualColumns(section: SectionDefinition): Column<ManualRow>[] {
@@ -144,7 +146,16 @@ function SectionEditor({
   );
 }
 
-export function ManualSection({ section, rows, reportDate, isAdmin, onSaved, children }: ManualSectionProps) {
+export function ManualSection({
+  section,
+  rows,
+  reportDate,
+  isAdmin,
+  onSaved,
+  children,
+  rowClassName,
+  rowTitle,
+}: ManualSectionProps) {
   const [editing, setEditing] = useState<{ reportDate: string; rows: DraftRow[] } | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -229,6 +240,8 @@ export function ManualSection({ section, rows, reportDate, isAdmin, onSaved, chi
           columns={manualColumns(section)}
           rows={awaitingRefresh ? saved.rows : rows}
           rowKey={(_row, index) => String(index)}
+          rowClassName={rowClassName}
+          rowTitle={rowTitle}
         />
       )}
       {children}

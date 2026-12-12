@@ -12,7 +12,9 @@ import {
   formatCount,
   formatDayLabel,
   formatReportDate,
+  hasCountDiscrepancy,
   parseCount,
+  sortByHighestCount,
   splitLargePromos,
 } from "@/lib/pe-daily/format";
 import { emptyManualSections, isChartKey, isSectionKey } from "@/lib/pe-daily/types";
@@ -56,6 +58,20 @@ describe("dates", () => {
   it("formats report dates and day labels", () => {
     expect(formatReportDate("2026-10-22")).toBe("22 Oct 2026");
     expect(formatDayLabel("2026-10-15")).toBe("15 Oct");
+  });
+});
+
+describe("count order and discrepancy", () => {
+  it("sorts by the largest count, highest first", () => {
+    const rows = sortByHighestCount(makeReport().promos, (row) => [row.lastWeek, row.dayBefore, row.yesterday]);
+    expect(rows.map((row) => row.promo)).toEqual(["revive", "charges-platform", "orange-coins", "loyalty"]);
+  });
+
+  it("flags a spread of 1,000,000 or more and ignores a single count", () => {
+    expect(hasCountDiscrepancy([7_603_289, 8_471_845, 8_823_587])).toBe(true);
+    expect(hasCountDiscrepancy([1_959_859, 2_041_804, 2_024_695])).toBe(false);
+    expect(hasCountDiscrepancy([1_000_000])).toBe(false);
+    expect(hasCountDiscrepancy([null, 500, null])).toBe(false);
   });
 });
 

@@ -243,7 +243,7 @@ export function OpsRequestsView({
           teamLabel={teamLabel}
           isAdmin={isAdmin}
           admin={admin}
-          statusCards={analytics ? "binary" : "detailed"}
+          statusCards="binary"
           afterKpis={(
             <div className="kpi-row-header ops-tab-row">
               {analytics ? (

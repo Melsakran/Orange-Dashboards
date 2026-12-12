@@ -68,7 +68,7 @@ export function OpsKpis({
   noun?: string;
   statusFilter: OpsStatusFilter;
   onStatusFilterChange: (filter: OpsStatusFilter) => void;
-  /** Data Analytics collapses Open, In Progress, and Pending into one Open card. */
+  /** Open, In Progress, and Pending fold into one Open card. */
   statusCards?: "detailed" | "binary";
 }) {
   const toggle = (filter: OpsStatusFilter, active: boolean) => onStatusFilterChange(active ? "all" : filter);

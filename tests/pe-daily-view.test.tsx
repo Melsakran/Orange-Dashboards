@@ -45,7 +45,18 @@ describe("PeDailyView", () => {
       "Day Before Count",
       "Yesterday Count",
     ]);
+    const promoRows = within(hDynamic).getAllByRole("row").slice(1);
+    expect(promoRows.map((row) => within(row).getAllByRole("cell")[1].textContent)).toEqual([
+      "revive",
+      "charges-platform",
+      "orange-coins",
+      "loyalty",
+    ]);
     expect(within(hDynamic).getByRole("row", { name: /revive/ })).toHaveTextContent("8,823,587");
+    expect(within(hDynamic).getByRole("row", { name: /revive/ })).toHaveClass("pe-daily-discrepancy");
+    expect(within(hDynamic).getByRole("row", { name: /charges-platform/ })).not.toHaveClass(
+      "pe-daily-discrepancy",
+    );
 
     expect(screen.getByRole("table", { name: "Promos – TX_PROV" })).toHaveTextContent("go-2");
     expect(screen.getByRole("table", { name: "Actions" })).toHaveTextContent("Restart provisioning job");

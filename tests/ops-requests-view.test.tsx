@@ -117,8 +117,8 @@ describe("OpsRequestsView", () => {
     const overview = screen.getByRole("region", { name: "Ops request overview" });
     expect(within(overview).getByText("Total deployments").nextSibling).toHaveTextContent("2");
     expect(within(overview).getByRole("button", { name: /^Open/ })).toHaveTextContent("1");
-    expect(within(overview).getByRole("button", { name: /^Pending/ })).toHaveTextContent("0");
-    expect(within(overview).getByRole("button", { name: /^In Progress/ })).toHaveTextContent("0");
+    expect(within(overview).queryByRole("button", { name: /^Pending/ })).not.toBeInTheDocument();
+    expect(within(overview).queryByRole("button", { name: /^In Progress/ })).not.toBeInTheDocument();
     expect(within(overview).getByRole("button", { name: /^Closed/ })).toHaveTextContent("1");
     expect(within(overview).getByText("50%")).toBeInTheDocument();
     expect(within(overview).queryByRole("button", { name: /^Merge requests/ })).not.toBeInTheDocument();
@@ -259,11 +259,11 @@ describe("OpsRequestsView", () => {
       expect(visibleIds().sort()).toEqual([...ids].sort());
       const overview = screen.getByRole("region", { name: "Ops request overview" });
       expect(within(overview).getByText(/^Total /).nextSibling).toHaveTextContent(String(total));
+      expect(within(overview).queryByRole("button", { name: /^In Progress/ })).not.toBeInTheDocument();
+      expect(within(overview).queryByRole("button", { name: /^Pending/ })).not.toBeInTheDocument();
       if (teamValue === "data_analytics") {
         expect(within(overview).getByRole("button", { name: /^Open/ })).toHaveTextContent("4");
         expect(within(overview).getByRole("button", { name: /^Closed/ })).toHaveTextContent("0");
-        expect(within(overview).queryByRole("button", { name: /^In Progress/ })).not.toBeInTheDocument();
-        expect(within(overview).queryByRole("button", { name: /^Pending/ })).not.toBeInTheDocument();
         const category = screen.getByRole("group", { name: "Category" });
         expect(overview.compareDocumentPosition(category) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(screen.getByRole("group", { name: "Team" }).parentElement).not.toContainElement(category);

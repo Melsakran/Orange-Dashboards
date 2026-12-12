@@ -2707,6 +2707,15 @@ a.primary-button {
   background: color-mix(in srgb, var(--surface-soft) 55%, var(--surface));
 }
 
+.pe-daily-table tbody tr.pe-daily-discrepancy > * {
+  background: color-mix(in srgb, #b63027 16%, var(--surface));
+  box-shadow: inset 3px 0 0 #b63027;
+}
+
+.pe-daily-table tbody tr.pe-daily-discrepancy:hover > * {
+  background: color-mix(in srgb, #b63027 24%, var(--surface));
+}
+
 .ops-table tbody tr:hover > *,
 .pe-daily-table tbody tr:hover > * {
   background: color-mix(in srgb, var(--orange-soft) 80%, var(--surface));

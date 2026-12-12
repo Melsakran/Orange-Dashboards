@@ -12,11 +12,15 @@ export function DataTable<T>({
   columns,
   rows,
   rowKey,
+  rowClassName,
+  rowTitle,
 }: {
   label: string;
   columns: Column<T>[];
   rows: T[];
   rowKey: (row: T, index: number) => string;
+  rowClassName?: (row: T) => string | undefined;
+  rowTitle?: (row: T) => string | undefined;
 }) {
   if (!rows.length) return <p className="pe-daily-empty">No entries</p>;
   return (
@@ -33,7 +37,7 @@ export function DataTable<T>({
         </thead>
         <tbody>
           {rows.map((row, index) => (
-            <tr key={rowKey(row, index)}>
+            <tr key={rowKey(row, index)} className={rowClassName?.(row)} title={rowTitle?.(row)}>
               {columns.map((column) => (
                 <td key={column.key} className={column.numeric ? "pe-daily-number" : undefined}>
                   {column.cell(row, index)}

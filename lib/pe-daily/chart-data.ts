@@ -1,4 +1,4 @@
-import { formatDayLabel } from "./format";
+import { formatDayLabel, sortByHighestCount } from "./format";
 import type { ManualFieldValue, ManualRow, SmsCounts, UpsellingDay } from "./types";
 
 export type ChartDatum = { category: string } & Record<string, string | number | null>;
@@ -49,7 +49,14 @@ export function groupSms(rows: SmsCounts[]): SmsGroup[] {
     group[row.channel] = row;
     groups.set(row.promo, group);
   });
-  return [...groups.values()];
+  return sortByHighestCount([...groups.values()], (group) => [
+    group.offline?.lastWeek,
+    group.offline?.dayBefore,
+    group.offline?.yesterday,
+    group.online?.lastWeek,
+    group.online?.dayBefore,
+    group.online?.yesterday,
+  ]);
 }
 
 export function smsChartData(rows: SmsCounts[]): ChartDatum[] {
