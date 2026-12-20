@@ -200,6 +200,15 @@ interface JiraBoardPage {
   values?: Array<{ id: number; type?: string }>;
 }
 
+/** Team-managed boards are typed "simple" even when the board uses sprints. */
+export function pickSprintBoard(
+  boards: Array<{ id: number; type?: string }>,
+): { id: number; type?: string } | null {
+  return boards.find((board) => board.type === "scrum")
+    ?? boards.find((board) => board.type === "simple")
+    ?? null;
+}
+
 interface JiraSprintPage {
   values?: Array<{ id: number }>;
   isLast?: boolean;
@@ -217,9 +226,9 @@ export async function fetchActiveSprintIssueKeys(
 ): Promise<Set<string>> {
   const boards = await jiraRequest<JiraBoardPage>(
     config,
-    `/rest/agile/1.0/board?projectKeyOrId=${encodeURIComponent(projectKey)}&type=scrum`,
+    `/rest/agile/1.0/board?projectKeyOrId=${encodeURIComponent(projectKey)}`,
   );
-  const board = boards.values?.[0];
+  const board = pickSprintBoard(boards.values ?? []);
   if (!board) {
     throw new Error(`No Scrum board found for project ${projectKey}.`);
   }

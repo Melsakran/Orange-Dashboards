@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { issuesVisibleOnActiveSprint } from "@/lib/jira/active-sprint";
-import { projectKeyFromJql } from "@/lib/jira/client";
+import { pickSprintBoard, projectKeyFromJql } from "@/lib/jira/client";
 import { getJiraConnectionForSlug, isJiraWorkspaceSlug } from "@/lib/jira/config";
 import { partitionMappedIssues } from "@/lib/jira/hierarchy";
 import { mapJiraIssue } from "@/lib/jira/map-issue";
@@ -223,6 +223,14 @@ describe("active sprint visibility", () => {
   it("reads the project key from the sync query", () => {
     expect(projectKeyFromJql("project = SCRUM ORDER BY updated DESC")).toBe("SCRUM");
     expect(projectKeyFromJql('project = "SCRUM"')).toBe("SCRUM");
+  });
+
+  it("accepts a team-managed board, which Jira types as simple", () => {
+    expect(pickSprintBoard([{ id: 1, type: "simple" }])).toEqual({ id: 1, type: "simple" });
+    expect(pickSprintBoard([{ id: 4, type: "kanban" }, { id: 2, type: "scrum" }])).toEqual({
+      id: 2,
+      type: "scrum",
+    });
   });
 
   it("keeps active-sprint issues and their subtasks, and drops closed-sprint issues", () => {
