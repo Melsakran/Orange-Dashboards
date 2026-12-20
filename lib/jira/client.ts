@@ -190,3 +190,63 @@ export async function fetchJiraIssue(
 export function jiraIssueUrl(config: JiraConnectionConfig, issueKey: string) {
   return `${config.baseUrl}/browse/${issueKey}`;
 }
+
+export function projectKeyFromJql(jql: string): string | null {
+  const match = jql.match(/project\s*=\s*"?([A-Za-z][A-Za-z0-9_]+)"?/i);
+  return match?.[1] ?? null;
+}
+
+interface JiraBoardPage {
+  values?: Array<{ id: number; type?: string }>;
+}
+
+interface JiraSprintPage {
+  values?: Array<{ id: number }>;
+  isLast?: boolean;
+}
+
+interface JiraSprintIssuePage {
+  issues?: Array<{ key: string }>;
+  total?: number;
+}
+
+/** Issue keys currently on the project's active Scrum sprint. */
+export async function fetchActiveSprintIssueKeys(
+  config: JiraConnectionConfig,
+  projectKey: string,
+): Promise<Set<string>> {
+  const boards = await jiraRequest<JiraBoardPage>(
+    config,
+    `/rest/agile/1.0/board?projectKeyOrId=${encodeURIComponent(projectKey)}&type=scrum`,
+  );
+  const board = boards.values?.[0];
+  if (!board) {
+    throw new Error(`No Scrum board found for project ${projectKey}.`);
+  }
+
+  const keys = new Set<string>();
+  let sprintStart = 0;
+  for (;;) {
+    const sprints = await jiraRequest<JiraSprintPage>(
+      config,
+      `/rest/agile/1.0/board/${board.id}/sprint?state=active&startAt=${sprintStart}&maxResults=50`,
+    );
+    const active = sprints.values ?? [];
+    for (const sprint of active) {
+      let issueStart = 0;
+      for (;;) {
+        const page = await jiraRequest<JiraSprintIssuePage>(
+          config,
+          `/rest/agile/1.0/sprint/${sprint.id}/issue?startAt=${issueStart}&maxResults=50&fields=summary`,
+        );
+        const issues = page.issues ?? [];
+        for (const issue of issues) keys.add(issue.key);
+        issueStart += issues.length;
+        if (issues.length < 50 || (page.total !== undefined && issueStart >= page.total)) break;
+      }
+    }
+    sprintStart += active.length;
+    if (sprints.isLast !== false || active.length < 50) break;
+  }
+  return keys;
+}

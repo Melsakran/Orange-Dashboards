@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { issuesVisibleOnActiveSprint } from "@/lib/jira/active-sprint";
+import { projectKeyFromJql } from "@/lib/jira/client";
 import { getJiraConnectionForSlug, isJiraWorkspaceSlug } from "@/lib/jira/config";
 import { partitionMappedIssues } from "@/lib/jira/hierarchy";
 import { mapJiraIssue } from "@/lib/jira/map-issue";
@@ -214,6 +216,26 @@ describe("partitionMappedIssues", () => {
     const { projects, children } = partitionMappedIssues([epic, story]);
     expect(projects.map((issue) => issue.jiraIssueId)).toEqual(["10"]);
     expect(children).toEqual([{ issue: story, parentJiraIssueId: "10" }]);
+  });
+});
+
+describe("active sprint visibility", () => {
+  it("reads the project key from the sync query", () => {
+    expect(projectKeyFromJql("project = SCRUM ORDER BY updated DESC")).toBe("SCRUM");
+    expect(projectKeyFromJql('project = "SCRUM"')).toBe("SCRUM");
+  });
+
+  it("keeps active-sprint issues and their subtasks, and drops closed-sprint issues", () => {
+    const issues: JiraIssue[] = [
+      { id: "1", key: "SCRUM-81", fields: { summary: "New Disks" } },
+      { id: "2", key: "SCRUM-82", fields: { summary: "Child", parent: { key: "SCRUM-81" } } },
+      { id: "3", key: "SCRUM-26", fields: { summary: "New DPI", status: { name: "Done" } } },
+    ];
+
+    expect(issuesVisibleOnActiveSprint(issues, new Set(["SCRUM-81"])).map((issue) => issue.key)).toEqual([
+      "SCRUM-81",
+      "SCRUM-82",
+    ]);
   });
 });
 

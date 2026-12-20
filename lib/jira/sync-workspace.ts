@@ -1,5 +1,8 @@
+import { issuesVisibleOnActiveSprint } from "@/lib/jira/active-sprint";
 import {
+  fetchActiveSprintIssueKeys,
   fetchJiraIssue,
+  projectKeyFromJql,
   resolveEpicLinkFieldId,
   resolveTargetEndFieldId,
   searchJiraIssues,
@@ -115,6 +118,40 @@ export async function syncWorkspaceFromJira(
         );
       }
     }
+  }
+
+  // Dev Ops is a Scrum board: only the active sprint is visible, including its subtasks.
+  if (config.workspaceSlug === "development-operations") {
+    const projectKey = projectKeyFromJql(config.jql);
+    if (!projectKey) {
+      throw new Error("Dev Ops Jira query must name a project, for example project = SCRUM.");
+    }
+    const sprintIssueKeys = await fetchActiveSprintIssueKeys(config, projectKey);
+    const visible = issuesVisibleOnActiveSprint(issues, sprintIssueKeys);
+    if (options?.issueKey && !visible.some((issue) => issue.key === options.issueKey)) {
+      await beginJiraSync(supabase);
+      const { data: existing } = await supabase
+        .from("work_items")
+        .select("id")
+        .eq("workspace_id", workspace.id)
+        .eq("jira_issue_key", options.issueKey)
+        .maybeSingle();
+      if (existing) {
+        const { error } = await supabase.from("work_items").delete().eq("id", existing.id);
+        if (error) throw new Error(error.message);
+      }
+      return {
+        workspaceSlug: config.workspaceSlug,
+        fetched: 0,
+        imported: 0,
+        updated: 0,
+        deleted: existing ? 1 : 0,
+        skipped: 0,
+        jiraBaseUrl: config.baseUrl,
+        jql: config.jql,
+      };
+    }
+    issues = visible;
   }
 
   await beginJiraSync(supabase);
