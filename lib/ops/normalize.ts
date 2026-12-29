@@ -27,6 +27,9 @@ export const OPTIONAL_COLUMNS = [
 /** Adhoc exports use Title instead of Request Title and have no assignee or description column. */
 const ADHOC_OPTIONAL_REQUIRED = ["Request Title", "Description", "Assigned To"] as const;
 
+/** Adhoc rows with no assignee column are filed under this person. */
+export const ADHOC_DEFAULT_ASSIGNEE = "marwa.saleh";
+
 export interface RowError {
   rowNumber: number;
   interactionId: string;
@@ -58,16 +61,19 @@ function hasHeader(sheet: RawSheet, column: string) {
 }
 
 export function normalizeRequests(sheet: RawSheet, team: OpsTeam = "operations"): NormalizeResult {
-  const adhocTemplate = team === "operations"
-    && hasHeader(sheet, "Title")
-    && !hasHeader(sheet, "Request Title");
+  const missingAdhocPeople = !hasHeader(sheet, "Description") && !hasHeader(sheet, "Assigned To");
+  const hasAdhocTitle = hasHeader(sheet, "Title") || hasHeader(sheet, "Request Title");
+  const adhocTemplate = team === "operations" && (
+    (missingAdhocPeople && hasAdhocTitle)
+    || (hasHeader(sheet, "Title") && !hasHeader(sheet, "Request Title"))
+  );
   const required = adhocTemplate
     ? REQUIRED_COLUMNS.filter(
       (column) => !(ADHOC_OPTIONAL_REQUIRED as readonly string[]).includes(column),
     )
     : REQUIRED_COLUMNS;
   const missingHeaders: string[] = required.filter((column) => !hasHeader(sheet, column));
-  if (adhocTemplate && !hasHeader(sheet, "Title")) missingHeaders.push("Title");
+  if (adhocTemplate && !hasAdhocTitle) missingHeaders.push("Request Title");
   if (missingHeaders.length) return { ok: false, missingHeaders, errors: [] };
 
   const errors: RowError[] = [];
@@ -128,7 +134,8 @@ export function normalizeRequests(sheet: RawSheet, team: OpsTeam = "operations")
 
     const requestorName = value("Requestor Name");
     const department = value("Debt") || value("Requestor Name Dept Name");
-    const assignedTo = value("Assigned To");
+    const assignedTo = value("Assigned To")
+      || (adhocTemplate && !hasHeader(sheet, "Assigned To") ? ADHOC_DEFAULT_ASSIGNEE : "");
     const svcOptions = value("Svc Options");
     const title = value("Title");
     // Operations uses RequestType. Data Analytics uses Category. Adhoc sheets have no form.

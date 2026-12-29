@@ -195,7 +195,40 @@ describe("normalizeRequests", () => {
       isMergeRequest: false,
       department: "Customer Care",
       departmentKey: "customer care",
-      assignedTo: "",
+      assignedTo: "marwa.saleh",
+      assignedToKey: "marwa.saleh",
+      description: "",
+    });
+  });
+
+  it("accepts an operations sheet with no description or assignee and files it as adhoc", () => {
+    const columns = [
+      "Interaction ID",
+      "Status",
+      "Assignment Time",
+      "Request Title",
+      "Close Date",
+      "Closure Code",
+    ] as const;
+    const result = normalizeRequests(sheetOf([
+      {
+        "Interaction ID": "SD1400001",
+        Status: "Closed",
+        "Assignment Time": "12/23/2026 10:03",
+        "Request Title": "Create Report",
+        "Close Date": "12/23/2026 12:00",
+        "Closure Code": "Successful",
+      },
+    ], columns));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.requests[0]).toMatchObject({
+      requestTitle: "Create Report",
+      description: "",
+      assignedTo: "marwa.saleh",
+      assignedToKey: "marwa.saleh",
+      requestType: "Adhoc",
+      isMergeRequest: false,
     });
   });
 
